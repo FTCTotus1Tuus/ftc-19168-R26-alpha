@@ -31,7 +31,7 @@ public class Constants {
                 c.frontRightDirection.set(
                         DcMotorSimple.Direction.FORWARD);
                 c.backRightDirection.set(
-                        DcMotorSimple.Direction.REVERSE);
+                        DcMotorSimple.Direction.FORWARD);
 
                 c.manualBrakeMode.set(true);
             });
@@ -39,7 +39,7 @@ public class Constants {
     public static PinpointConfig localizerConfig =
             new PinpointConfig(c -> {
                 // Change this name to match your Robot Configuration.
-                c.name.set("odo");
+                c.name.set("pinpoint");
 
                 // Starting offsets in millimeters.
                 // Verify these against your actual pod mounting.

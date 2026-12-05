@@ -168,7 +168,7 @@ public class FTC26_AUTO_audience extends AutonomousBase {
         simpleAutoState = SimpleAutoState.MOVE_FORWARD_AND_SPINUP;
         simpleSegmentStartPose = robot.drive.getPose();
         pathTimer.reset();
-        robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
+        //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
         robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_CLOSE);
 
         // ── Wait For Start ────────────────────────────────────────────────────────────────────────────────
@@ -214,7 +214,7 @@ public class FTC26_AUTO_audience extends AutonomousBase {
                 runLaunchersAtAutoTarget();
                 robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
                 if (pathTimer.seconds() >= SIMPLE_SHOOTER_SPINUP_SEC) {
-                    robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_OPEN);
+                    //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_OPEN);
                     robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_OPEN);
                     pathTimer.reset();
                     simpleAutoState = SimpleAutoState.SHOOT_WITH_GATES_OPEN;
@@ -225,7 +225,7 @@ public class FTC26_AUTO_audience extends AutonomousBase {
                 runLaunchersAtAutoTarget();
                 robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
                 if (pathTimer.seconds() >= SIMPLE_SHOOT_OPEN_SEC) {
-                    robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
+                    //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
                     robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_CLOSE);
                     robot.shooting.stop();
                     simpleSegmentStartPose = null;
@@ -340,7 +340,7 @@ public class FTC26_AUTO_audience extends AutonomousBase {
         robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
         robot.drive.stop();
         robot.intake.stop();
-        robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
+        //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
         robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_CLOSE);
         robot.shooting.stop();
     }

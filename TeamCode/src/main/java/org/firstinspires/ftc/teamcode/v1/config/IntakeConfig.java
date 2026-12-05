@@ -4,7 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 
 @Config
 public class IntakeConfig {
-    public static double INTAKE_POWER = -0.7;
+    public static double INTAKE_POWER = -0.55;
     public static double INTAKE_POWER_SLOW = -0.2;
     public static double INTAKE_PGAIN = 0.002;
     public static double INTAKE_PGAIN2 = 0.0005;

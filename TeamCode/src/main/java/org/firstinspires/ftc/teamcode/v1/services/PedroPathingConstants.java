@@ -127,20 +127,12 @@ public final class PedroPathingConstants {
             // The Y port is for the strafe-facing pod.
             // Verify the offset mapping against your mounting and
             // the Pedro Pathing Pinpoint tuner results.
-            c.xPodOffset.set(OdometryConfig.PINPOINT_FORWARD_POD_Y_IN);
-            c.yPodOffset.set(OdometryConfig.PINPOINT_STRAFE_POD_X_IN);
+            c.xPodOffset.set(0.8126487131193867);
+            c.yPodOffset.set(-0.23058305575153024);
 
-            c.xPodDirection.set(
-                    OdometryConfig.PINPOINT_FORWARD_ENCODER_REVERSED
-                            ? GoBildaPinpointDriver.EncoderDirection.REVERSED
-                            : GoBildaPinpointDriver.EncoderDirection.FORWARD
-            );
+            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
 
-            c.yPodDirection.set(
-                    OdometryConfig.PINPOINT_STRAFE_ENCODER_REVERSED
-                            ? GoBildaPinpointDriver.EncoderDirection.REVERSED
-                            : GoBildaPinpointDriver.EncoderDirection.FORWARD
-            );
+            c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         });
 
         // Pedro Pathing 3 follower construction.
@@ -159,8 +151,8 @@ public final class PedroPathingConstants {
         }
 
         // Common legacy name from earlier tuning/test setups.
-        if (hasNamedPinpoint(hardwareMap, "odo")) {
-            return "odo";
+        if (hasNamedPinpoint(hardwareMap, "pinpoint")) {
+            return "pinpoint";
         }
 
         // Last-resort fallback: use the first available Pinpoint mapping name.
