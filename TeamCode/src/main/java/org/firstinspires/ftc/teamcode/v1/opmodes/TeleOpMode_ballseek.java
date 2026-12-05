@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.v1.opmodes;
 
 import static com.pedropathing.api.Paths.line;
@@ -16,26 +17,20 @@ import org.firstinspires.ftc.teamcode.v1.config.ShootingConfig;
 import org.firstinspires.ftc.teamcode.v1.config.TeleOpMode_ballseekConfig;
 import org.firstinspires.ftc.teamcode.v1.services.VisionService;
 
-/**
- * TeleOpMode — driver-control OpMode.
- * Reads gamepad input and delegates to subsystems via RobotContainer.
- * Contains no hardware references — everything goes through robot.* fields.
- * Loop order: clear bulk cache → update odometry → read input → queue drive → telemetry.
- */
 @TeleOp(name = "V1 TeleOp_ballseek", group = "v1")
 public class TeleOpMode_ballseek extends RobotOpMode {
 
-    // Field-centric mode toggle state and edge detection for gamepad1.back.
+    private static final double SHOOTER_READY_PERCENT = 0.95;
+    private static final double SHOOTER_READY_STABLE_SEC = 0.15;
+
     private boolean isFieldCentric = false;
     private boolean prevBackPressed = false;
     private boolean isSeekMode = false;
-
 
     private boolean prevAButtonPressed = false;
     private boolean prevBButtonPressed = false;
     private boolean prevXButtonPressed = false;
     private boolean isIntakeKillSwitchOn = false;
-
 
     private enum IntakeStates {OFF, IN, SLOW}
     private enum ShootingStatesPollen {OFF, SHOOT}
@@ -44,9 +39,11 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
     private GateMeterPhase pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
     private GateMeterPhase nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+
     private IntakeStates intakeState = IntakeStates.IN;
     private ShootingStatesPollen shootingStatesPollen = ShootingStatesPollen.OFF;
     private ShootingStatesNectar shootingStatesNectar = ShootingStatesNectar.OFF;
+
     private boolean prevLeftBumperPressed = false;
 
     private boolean prevBallWasCentered = false;
@@ -65,8 +62,14 @@ public class TeleOpMode_ballseek extends RobotOpMode {
     private ElapsedTime deliverDwellTimer;
     private ElapsedTime pollenGateMeterTimer;
     private ElapsedTime nectarGateMeterTimer;
-
     private ElapsedTime pollenGateRotationTimer;
+
+    // Shooter RPM stability timers.
+    private ElapsedTime pollenReadyTimer;
+    private ElapsedTime nectarReadyTimer;
+
+    private boolean pollenAtSpeedTiming = false;
+    private boolean nectarAtSpeedTiming = false;
 
     private boolean pollenGateWasRequested = false;
     private boolean pollenGateFinishing = false;
@@ -89,6 +92,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
+
         initRobot();
 
         if (robot.drive.isAvailable()) {
@@ -107,6 +111,9 @@ public class TeleOpMode_ballseek extends RobotOpMode {
         nectarGateMeterTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
         pollenGateRotationTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
 
+        pollenReadyTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
+        nectarReadyTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
+
         waitForStart();
 
         if (isStopRequested()) {
@@ -114,8 +121,6 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             return;
         }
 
-        // Latch current button levels so held buttons at START do not trigger
-        // one-time "rising-edge" actions on the first loop.
         prevAButtonPressed = gamepad1.a;
         prevBButtonPressed = gamepad1.b;
         prevXButtonPressed = gamepad2.x;
@@ -125,22 +130,23 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
         pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
         nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+
         pollenGateMeterTimer.reset();
         nectarGateMeterTimer.reset();
 
         while (opModeIsActive() && !isStopRequested()) {
 
-            // 1. Clear bulk cache — must be the very first call in the loop.
+            // 1. Clear bulk cache.
             robot.hardware.clearBulkCache();
 
-            // 2. Advance the Pedro Pathing follower.
+            // 2. Update drive.
             robot.drive.update();
 
-            // 3. Toggle field-centric on rising edge of back button.
+            // 3. Field-centric toggle.
             boolean backPressed = gamepad1.back;
 
             if (backPressed && !prevBackPressed) {
-                backButtonState += 1;
+                backButtonState++;
             }
 
             prevBackPressed = backPressed;
@@ -163,13 +169,14 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                 DriveConfig.TELEOP_FIELD_CENTRIC_IS_RED_ALLIANCE = true;
             }
 
+            // Scoop.
             if (gamepad2.y) {
                 robot.intake.scoopServoPos(IntakeConfig.FLOWER_SCOOP_UP);
             } else {
                 robot.intake.scoopServoPos(IntakeConfig.FLOWER_SCOOP_DOWN);
             }
 
-            // 3.2 Reset odometry to origin (0, 0, 0°) on rising edge of start button.
+            // Reset odometry.
             boolean startPressed = gamepad1.start;
 
             if (startPressed && !prevStartPressed) {
@@ -178,7 +185,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
             prevStartPressed = startPressed;
 
-            // 3.5 Toggle seek mode on rising edge of A button.
+            // Ball seek toggle.
             boolean aPressed = gamepad1.a;
 
             if (aPressed && !prevAButtonPressed) {
@@ -196,6 +203,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             boolean isIntakeReverseRequested = gamepad2.b;
             prevBButtonPressed = isIntakeReverseRequested;
 
+            // Intake kill switch.
             boolean xPressed = gamepad2.x;
 
             if (xPressed && !prevXButtonPressed) {
@@ -204,33 +212,41 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
             prevXButtonPressed = xPressed;
 
-            boolean isShootRequested = gamepad2.right_trigger > 0.5 || gamepad1.left_trigger > 0.5;
+            // Independent shooter triggers.
+            boolean isPollenShootRequested = gamepad2.left_trigger > 0.5;
+            boolean isNectarShootRequested = gamepad2.right_trigger > 0.5;
 
-            boolean isPollenGateOpenRequested = gamepad2.left_bumper;
-            boolean isNectarGateOpenRequested = gamepad2.right_bumper;
+            boolean isShootRequested =
+                    isPollenShootRequested || isNectarShootRequested;
 
-            if (isShootRequested) {
+            if (isPollenShootRequested) {
                 shootingStatesPollen = ShootingStatesPollen.SHOOT;
-                shootingStatesNectar = ShootingStatesNectar.SHOOT;
-                intakeState = IntakeStates.SLOW;
             } else {
                 shootingStatesPollen = ShootingStatesPollen.OFF;
+            }
+
+            if (isNectarShootRequested) {
+                shootingStatesNectar = ShootingStatesNectar.SHOOT;
+            } else {
                 shootingStatesNectar = ShootingStatesNectar.OFF;
+            }
+
+            if (isShootRequested) {
+                intakeState = IntakeStates.SLOW;
+            } else {
                 intakeState = IntakeStates.IN;
             }
 
-            // 4. Read input and drive.
-
-            // 5. Ball scanning: always run regardless of drive mode.
+            // Ball scanning.
             VisionService.BallTarget target = robot.vision.getBallTarget();
 
-            // Time-based movement when ball ready (visible, centered, and close).
             if (isSeekMode && seekState == SeekState.SEEK_BALL) {
+
                 if (target.isVisible) {
+
                     ballVisibleTimer.reset();
                     prevBallWasVisible = true;
 
-                    // Steering: proportional to horizontal error.
                     turn = Range.clip(
                             target.normalizedXError
                                     * TeleOpMode_ballseekConfig.BALL_SEEK_TURN_KP,
@@ -238,9 +254,9 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                             TeleOpMode_ballseekConfig.BALL_SEEK_TURN_MAX
                     );
 
-                    // Approach: slow down as ball appears larger.
                     double radiusError =
-                            TeleOpMode_ballseekConfig.BALL_TARGET_RADIUS_PX - target.radiusPx;
+                            TeleOpMode_ballseekConfig.BALL_TARGET_RADIUS_PX
+                                    - target.radiusPx;
 
                     forward = Range.clip(
                             radiusError
@@ -249,14 +265,16 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                             TeleOpMode_ballseekConfig.BALL_SEEK_FORWARD_MAX
                     );
 
-                    // If centered and close enough, stop.
-                    if (target.radiusPx >= TeleOpMode_ballseekConfig.BALL_TARGET_RADIUS_PX) {
+                    if (target.radiusPx >=
+                            TeleOpMode_ballseekConfig.BALL_TARGET_RADIUS_PX) {
+
                         forward = TeleOpMode_ballseekConfig.BALL_SEEK_FORWARD_MAX;
                         prevBallWasClose = true;
                     }
 
                     if (Math.abs(target.normalizedXError)
                             <= TeleOpMode_ballseekConfig.BALL_CENTER_TOLERANCE) {
+
                         turn = 0.0;
                         prevBallWasCentered = true;
                     }
@@ -273,7 +291,6 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     prevBallWasCentered = false;
                     prevBallWasClose = false;
 
-                    // Target lost: slow scan in place.
                     forward = 0.0;
 
                     if (Math.signum(turn) == 0) {
@@ -285,58 +302,29 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                 }
 
                 if (autoForwardMode) {
+
                     if (autoForwardTimer.time()
                             >= TeleOpMode_ballseekConfig.BALL_TIMER_SEC) {
+
                         autoForwardMode = false;
+
                     } else {
                         forward = TeleOpMode_ballseekConfig.BALL_SEEK_FORWARD_MAX;
                         turn = 0.0;
                     }
                 }
 
-                // Post-intake ball detect - color sensor setup.
                 /*
-                NormalizedColorSensor rightColorSensor = robot.hardware.getRightColorSensor();
-                NormalizedColorSensor leftColorSensor = robot.hardware.getLeftColorSensor();
-
-                if (rightColorSensor instanceof DistanceSensor
-                        && leftColorSensor instanceof DistanceSensor) {
-
-                    double rightDistanceCm =
-                            ((DistanceSensor) rightColorSensor).getDistance(DistanceUnit.CM);
-
-                    double leftDistanceCm =
-                            ((DistanceSensor) leftColorSensor).getDistance(DistanceUnit.CM);
-
-                    telemetry.addData("Right Color Dist", "%.1f cm", rightDistanceCm);
-                    telemetry.addData("Left Color Dist", "%.1f cm", leftDistanceCm);
-
-                    isRawBallDetected =
-                            rightDistanceCm < TeleOpMode_ballseekConfig.DETECT_TRIGGER_CM
-                            || leftDistanceCm < TeleOpMode_ballseekConfig.DETECT_TRIGGER_CM;
-
-                    if (isRawBallDetected) {
-                        if (!isBallDetectionCandidate) {
-                            isBallDetectionCandidate = true;
-                            ballDetectConfirmTimer.reset();
-                        }
-
-                        isBallDetected =
-                                ballDetectConfirmTimer.time()
-                                >= TeleOpMode_ballseekConfig.DETECT_CONFIRM_SEC;
-                    } else {
-                        isBallDetectionCandidate = false;
-                        isBallDetected = false;
-                    }
-                }
+                Post-intake ball detection code can remain here.
                 */
 
-                // Transition: ball collected → start the return path ONCE, at this edge.
                 if (isBallDetected) {
+
                     Pose pathStartPose = robot.drive.getPose();
                     Pose LOCATION_A = PoseFactory.degrees().of(96, 96, 70);
 
                     if (pathStartPose != null) {
+
                         Path parkPath = line(pathStartPose, LOCATION_A)
                                 .linear(pathStartPose, LOCATION_A);
 
@@ -351,6 +339,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                 }
             }
 
+            // Driver override.
             boolean isDriverOverrideRequested =
                     Math.hypot(gamepad1.left_stick_x, gamepad1.left_stick_y)
                             > DriveConfig.TELEOP_DRIVE_DEADZONE
@@ -358,14 +347,11 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                             > DriveConfig.TELEOP_DRIVE_DEADZONE;
 
             if (isSeekMode && isDriverOverrideRequested) {
-                // Safety override: any stick movement immediately returns drive control to driver.
                 isSeekMode = false;
                 exitSeekMode();
             }
 
-            // 5.5 Auto-aim:
-            // Hold left bumper to aim at the best visible, scorable cluster
-            // belonging to the selected alliance.
+            // AprilTag auto-aim.
             boolean isAimRequested = gamepad1.left_bumper;
 
             VisionService.TagTarget goalTag =
@@ -374,7 +360,6 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     );
 
             if (isAimRequested && isSeekMode) {
-                // Aiming and ball seek both want the turn axis; aiming wins.
                 isSeekMode = false;
                 exitSeekMode();
             }
@@ -383,19 +368,20 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             boolean isAimedAtGoal = false;
 
             if (isAimRequested && goalTag.isVisible) {
+
                 double aimError =
                         goalTag.normalizedXError - AimConfig.AIM_X_OFFSET;
 
                 isAimedAtGoal =
                         Math.abs(aimError) <= AimConfig.AIM_CENTER_TOLERANCE;
 
-                // Negative sign: same convention as ball seek.
-                // Target on the right → turn right.
                 aimTurnOverride =
                         isAimedAtGoal ? 0.0 : -computeAimTurn(aimError);
             }
 
+            // Drive and mechanism control.
             if (!isSeekMode) {
+
                 applyTeleOpDrive(
                         gamepad1.left_stick_y,
                         gamepad1.left_stick_x,
@@ -419,27 +405,31 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
                 applyIntakeAndShooting(
                         isShootRequested,
-                        isPollenGateOpenRequested,
-                        isNectarGateOpenRequested,
                         isIntakeReverseRequested
                 );
 
             } else {
+
                 if (seekState == SeekState.SEEK_BALL) {
+
                     robot.drive.setTeleOpDrive(forward, 0.0, -turn);
 
                 } else if (seekState == SeekState.RETURN_TO_LOCATION_A) {
+
                     if (!robot.drive.isFollowing()) {
+
                         robot.drive.resumeTeleOpDrive();
                         seekState = SeekState.DWELL_AT_LOCATION_A;
                         deliverDwellTimer.reset();
                     }
 
                 } else if (seekState == SeekState.DWELL_AT_LOCATION_A) {
+
                     robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
 
                     if (deliverDwellTimer.time()
                             >= TeleOpMode_ballseekConfig.DELIVER_DWELL_SEC) {
+
                         seekState = SeekState.SEEK_BALL;
                         isReturnToLocationAMode = false;
                         autoForwardMode = false;
@@ -451,12 +441,11 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
                 applyIntakeAndShooting(
                         isShootRequested,
-                        isPollenGateOpenRequested,
-                        isNectarGateOpenRequested,
                         isIntakeReverseRequested
                 );
             }
 
+            // Telemetry.
             telemetry.addData("Tags Seen", robot.vision.describeVisibleTagIds());
 
             telemetry.addData(
@@ -482,6 +471,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             telemetry.addData("Ball X Err", "%.3f", target.normalizedXError);
             telemetry.addData("Ball Radius", "%.1f px", target.radiusPx);
             telemetry.addData("Circularity", "%.3f", target.circularity);
+
             telemetry.addData(
                     "Circle Center X-Y",
                     "(%.1f, %.1f)",
@@ -489,24 +479,24 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     target.circleFitY
             );
 
-            // 99. Telemetry.
-            Pose _pose = robot.drive.getPose();
+            Pose pose = robot.drive.getPose();
 
             telemetry.addData(
                     "Pose",
-                    _pose == null
+                    pose == null
                             ? "N/A"
                             : String.format(
                             "(%.2f, %.2f) %.2f°",
-                            _pose.x(),
-                            _pose.y(),
-                            Math.toDegrees(_pose.heading())
+                            pose.x(),
+                            pose.y(),
+                            Math.toDegrees(pose.heading())
                     )
             );
 
             telemetry.addData(
                     "Odometry Reset",
-                    "gamepad1.start  |  status: " + robot.localization.getStatus()
+                    "gamepad1.start | status: "
+                            + robot.localization.getStatus()
             );
 
             telemetry.addData("Drive OK", robot.drive.isAvailable());
@@ -519,16 +509,29 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             telemetry.addData(
                     "Field-Centric",
                     "%s | Alliance=%s | Offset=%.0f deg",
-                    isFieldCentric ? "ON (gamepad1.back to toggle)" : "OFF (robot-centric)",
-                    DriveConfig.TELEOP_FIELD_CENTRIC_IS_RED_ALLIANCE ? "RED" : "BLUE",
+                    isFieldCentric ? "ON" : "OFF",
+                    DriveConfig.TELEOP_FIELD_CENTRIC_IS_RED_ALLIANCE
+                            ? "RED" : "BLUE",
                     Math.toDegrees(allianceOffsetRad)
             );
+
+            double pollenRPM = robot.shooting.getPollenLauncherRpm();
+            double nectarRPM = robot.shooting.getNectarLauncherRpm();
 
             telemetry.addData(
                     "Pollen Target/Actual RPM",
                     "%.0f / %.0f",
                     ShootingConfig.TARGET_POLLEN_RPM,
-                    robot.shooting.getPollenLauncherRpm()
+                    pollenRPM
+            );
+
+            telemetry.addData(
+                    "Pollen Ready",
+                    "%s | Timer: %.2f",
+                    pollenAtSpeedTiming
+                            && pollenReadyTimer.time() >= SHOOTER_READY_STABLE_SEC
+                            ? "YES" : "NO",
+                    pollenReadyTimer.time()
             );
 
             telemetry.addData(
@@ -542,7 +545,16 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     "Nectar Target/Actual RPM",
                     "%.0f / %.0f",
                     ShootingConfig.TARGET_NECTAR_RPM,
-                    robot.shooting.getNectarLauncherRpm()
+                    nectarRPM
+            );
+
+            telemetry.addData(
+                    "Nectar Ready",
+                    "%s | Timer: %.2f",
+                    nectarAtSpeedTiming
+                            && nectarReadyTimer.time() >= SHOOTER_READY_STABLE_SEC
+                            ? "YES" : "NO",
+                    nectarReadyTimer.time()
             );
 
             telemetry.addData(
@@ -587,50 +599,41 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             telemetry.addData("Deliver Dwell Timer", deliverDwellTimer.time());
             telemetry.addData("AutoForward Timer", autoForwardTimer.time());
             telemetry.addData("Ball Visible Timer", ballVisibleTimer.time());
-            /*telemetry.addData(
-                    "Pollen Meter Delay",
-                    "%.2f s",
-                    ShootingConfig.POLLEN_GATE_METER_DELAY_SEC
-            );
-            */
+
+            telemetry.addData("Pollen Trigger", gamepad2.left_trigger > 0.5);
+            telemetry.addData("Nectar Trigger", gamepad2.right_trigger > 0.5);
+
+            telemetry.addData("Seek Mode", isSeekMode ? "ON" : "OFF");
+
             telemetry.addData(
-                    "Nectar Meter Delay",
-                    "%.2f s",
-                    ShootingConfig.NECTAR_GATE_METER_DELAY_SEC
+                    "Intake Kill",
+                    isIntakeKillSwitchOn ? "ON (X to toggle)" : "OFF (X to toggle)"
             );
-            //telemetry.addData("Pollen Gate Phase", pollenGateMeterPhase);
-            telemetry.addData("Nectar Gate Phase", nectarGateMeterPhase);
+
             telemetry.addData(
                     "Precision",
                     "%.0f%%",
                     (1.0 - gamepad1.right_trigger
                             * (1.0 - DriveConfig.TELEOP_PRECISION_SCALE)) * 100
             );
+
             telemetry.addData("RPM LF", "%.1f", robot.drive.getLeftFrontRpm());
             telemetry.addData("RPM LR", "%.1f", robot.drive.getLeftRearRpm());
             telemetry.addData("RPM RF", "%.1f", robot.drive.getRightFrontRpm());
             telemetry.addData("RPM RR", "%.1f", robot.drive.getRightRearRpm());
 
             double avgFrontRpm =
-                    (robot.drive.getLeftFrontRpm() + robot.drive.getRightFrontRpm()) / 2.0;
+                    (robot.drive.getLeftFrontRpm()
+                            + robot.drive.getRightFrontRpm()) / 2.0;
 
             double avgRearRpm =
-                    (robot.drive.getLeftRearRpm() + robot.drive.getRightRearRpm()) / 2.0;
+                    (robot.drive.getLeftRearRpm()
+                            + robot.drive.getRightRearRpm()) / 2.0;
 
             telemetry.addData(
                     "Front/Rear RPM Ratio",
                     "%.3f",
                     avgRearRpm > 0.1 ? avgFrontRpm / avgRearRpm : 0.0
-            );
-
-            telemetry.addData(
-                    "Seek Mode",
-                    isSeekMode ? "ON (A to toggle)" : "OFF"
-            );
-
-            telemetry.addData(
-                    "Intake Kill",
-                    isIntakeKillSwitchOn ? "ON (X to toggle)" : "OFF (X to toggle)"
             );
 
             telemetry.update();
@@ -641,6 +644,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
     }
 
     private static double normalizeRadians(double angleRad) {
+
         while (angleRad > Math.PI) {
             angleRad -= 2.0 * Math.PI;
         }
@@ -652,8 +656,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
         return angleRad;
     }
 
-    /** Proportional turn toward the target, clamped between AIM_TURN_MIN and AIM_TURN_MAX. */
     private static double computeAimTurn(double aimError) {
+
         double magnitude = Range.clip(
                 Math.abs(aimError) * AimConfig.AIM_TURN_KP,
                 AimConfig.AIM_TURN_MIN,
@@ -664,175 +668,164 @@ public class TeleOpMode_ballseek extends RobotOpMode {
     }
 
     private Pose getLocationAPose() {
-        return new Pose(
-                96,
-                96,
-                70
-        );
+        return new Pose(96, 96, 70);
     }
 
     private void resetBallTrackingState() {
+
         isRawBallDetected = false;
         isBallDetected = false;
         isBallDetectionCandidate = false;
         prevBallWasVisible = false;
         prevBallWasCentered = false;
         prevBallWasClose = false;
+
         ballDetectConfirmTimer.reset();
     }
 
     private void exitSeekMode() {
+
         seekState = SeekState.SEEK_BALL;
         isReturnToLocationAMode = false;
         autoForwardMode = false;
         forward = 0.0;
         turn = 0.0;
+
         resetBallTrackingState();
 
-        // Abort follower-owned driving and hand control back to teleop.
         robot.drive.stop();
         robot.drive.resumeTeleOpDrive();
     }
 
-
-private void applyPollenGateRotation(boolean isRequested) {
-    if (isRequested) {
-        robot.shooting.pollenGatePosition(
-                ShootingConfig.POLLEN_GATE_OPEN
-        );
-    } else {
-        robot.shooting.pollenGatePosition(
-                ShootingConfig.POLLEN_GATE_CLOSE
-        );
-    }
-}
-
     private void applyIntakeAndShooting(
             boolean isShootRequested,
-            boolean isPollenGateOpenRequested,
-            boolean isNectarGateOpenRequested,
             boolean isIntakeReverseRequested
     ) {
 
-        // Intake control — unchanged.
+        // INTAKE
         if (isIntakeReverseRequested) {
+
             robot.intake.reverse();
+
         } else if (isIntakeKillSwitchOn) {
+
             robot.intake.stop();
+
         } else if (isShootRequested) {
+
             robot.intake.speed(IntakeConfig.TARGET_INTAKE_RPM_SLOW);
+
         } else {
+
             robot.intake.speed(IntakeConfig.TARGET_INTAKE_RPM_NORMAL);
         }
 
-        // Both flywheels are controlled by the shooting input.
-        // Gamepad 2 right trigger and Gamepad 1 left trigger
-        // retain their existing shooting behavior.
-        if (isShootRequested) {
+        // POLLEN SHOOTER
+        if (gamepad2.left_trigger > 0.5) {
+
             robot.shooting.startPollenShooter(
                     ShootingConfig.TARGET_POLLEN_RPM
             );
 
+            double pollenRPM = robot.shooting.getPollenLauncherRpm();
+
+            double pollenReadyRPM =
+                    ShootingConfig.TARGET_POLLEN_RPM
+                            * SHOOTER_READY_PERCENT;
+
+            if (pollenRPM >= pollenReadyRPM) {
+
+                if (!pollenAtSpeedTiming) {
+                    pollenReadyTimer.reset();
+                    pollenAtSpeedTiming = true;
+                }
+
+                if (pollenReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
+
+                    robot.shooting.pollenGatePosition(
+                            ShootingConfig.POLLEN_GATE_OPEN
+                    );
+
+                } else {
+
+                    robot.shooting.pollenGatePosition(
+                            ShootingConfig.POLLEN_GATE_CLOSE
+                    );
+                }
+
+            } else {
+
+                pollenAtSpeedTiming = false;
+
+                robot.shooting.pollenGatePosition(
+                        ShootingConfig.POLLEN_GATE_CLOSE
+                );
+            }
+
+        } else {
+
+            pollenAtSpeedTiming = false;
+
+            robot.shooting.pollenGatePosition(
+                    ShootingConfig.POLLEN_GATE_CLOSE
+            );
+
+            robot.shooting.stopPollenShooter();
+        }
+
+        // NECTAR SHOOTER
+        if (gamepad2.right_trigger > 0.5) {
+
             robot.shooting.startNectarShooter(
                     ShootingConfig.TARGET_NECTAR_RPM
             );
+
+            double nectarRPM = robot.shooting.getNectarLauncherRpm();
+
+            double nectarReadyRPM =
+                    ShootingConfig.TARGET_NECTAR_RPM
+                            * SHOOTER_READY_PERCENT;
+
+            if (nectarRPM >= nectarReadyRPM) {
+
+                if (!nectarAtSpeedTiming) {
+                    nectarReadyTimer.reset();
+                    nectarAtSpeedTiming = true;
+                }
+
+                if (nectarReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
+
+                    robot.shooting.nectarGatePosition(
+                            ShootingConfig.NECTAR_GATE_OPEN
+                    );
+
+                } else {
+
+                    robot.shooting.nectarGatePosition(
+                            ShootingConfig.NECTAR_GATE_CLOSE
+                    );
+                }
+
+            } else {
+
+                nectarAtSpeedTiming = false;
+
+                robot.shooting.nectarGatePosition(
+                        ShootingConfig.NECTAR_GATE_CLOSE
+                );
+            }
+
         } else {
 
-            robot.shooting.stopPollenShooter();
-            robot.shooting.stopNectarShooter();
-        }
+            nectarAtSpeedTiming = false;
 
-        // Pollen Gate: rotate continuously, then finish a full revolution.
-        applyPollenGateRotation(isPollenGateOpenRequested);
-
-        // Nectar Gate: open while Gamepad 2 left trigger is held.
-
-        if (isNectarGateOpenRequested) {
-            robot.shooting.nectarGatePosition(
-                    ShootingConfig.NECTAR_GATE_OPEN
-            );
-        } else {
             robot.shooting.nectarGatePosition(
                     ShootingConfig.NECTAR_GATE_CLOSE
             );
+
+            robot.shooting.stopNectarShooter();
         }
     }
-
-
-////    private void applyMeteredGatePositions() {
-////        pollenGateMeterPhase = updateGateMeterPhase(
-////                pollenGateMeterPhase,
-////                pollenGateMeterTimer,
-////                Math.max(0.0, ShootingConfig.POLLEN_GATE_METER_DELAY_SEC)
-//        );
-//
-//        nectarGateMeterPhase = updateGateMeterPhase(
-//                nectarGateMeterPhase,
-//                nectarGateMeterTimer,
-//                Math.max(0.0, ShootingConfig.NECTAR_GATE_METER_DELAY_SEC)
-//        );
-//
-//        robot.shooting.pollenGatePosition(
-//                positionForGatePhase(
-//                        pollenGateMeterPhase,
-//                        ShootingConfig.POLLEN_GATE_OPEN,
-//                        ShootingConfig.POLLEN_GATE_CLOSE
-//                )
-//        );
-//
-//        robot.shooting.nectarGatePosition(
-//                positionForGatePhase(
-//                        nectarGateMeterPhase,
-//                        ShootingConfig.NECTAR_GATE_OPEN,
-//                        ShootingConfig.NECTAR_GATE_CLOSE
-//                )
-//        );
-//    }
-//
-//    private GateMeterPhase updateGateMeterPhase(
-//            GateMeterPhase currentPhase,
-//            ElapsedTime phaseTimer,
-//            double meterDelaySec
-//    ) {
-//        if (currentPhase == GateMeterPhase.READY_TO_OPEN) {
-//            phaseTimer.reset();
-//            return GateMeterPhase.OPEN;
-//        }
-//
-//        if (phaseTimer.time() >= meterDelaySec) {
-//            phaseTimer.reset();
-//
-//            return currentPhase == GateMeterPhase.OPEN
-//                    ? GateMeterPhase.CLOSED
-//                    : GateMeterPhase.OPEN;
-//        }
-//
-//        return currentPhase;
-//    }
-//
-//    private double positionForGatePhase(
-//            GateMeterPhase phase,
-//            double openPosition,
-//            double closePosition
-//    ) {
-//        if (phase == GateMeterPhase.OPEN) {
-//            return openPosition;
-//        }
-//
-//        return closePosition;
-//    }
-//
-//    private void closeBothGates() {
-//        robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
-//        robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_CLOSE);
-//    }
-//
-//    private void resetGateMetering() {
-//        pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
-//        nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
-//        pollenGateMeterTimer.reset();
-//        nectarGateMeterTimer.reset();
-//    }
 
     public void applyTeleOpDrive(
             double leftStickY,
@@ -854,12 +847,12 @@ private void applyPollenGateRotation(boolean isRequested) {
             boolean isAutoParking,
             Double turnOverride
     ) {
+
         if (isAutoParking) {
-            // Auto-park owns drive commands while active.
             return;
         }
 
-        // Circular deadzone for the translation stick.
+        // Circular translation deadzone.
         double magnitude = Math.hypot(leftStickX, leftStickY);
 
         double translationScale = (magnitude <= deadzone || magnitude == 0)
@@ -888,28 +881,29 @@ private void applyPollenGateRotation(boolean isRequested) {
         double shapedR =
                 Math.signum(rawR) * Math.pow(Math.abs(rawR), inputExponentForward);
 
-        // Reduce forward/strafe speed when turning.
         double driveScale = (rawR != 0) ? speedScaleTurn : speedScale;
 
-        // Precision mode.
         double precisionMultiplier =
                 1.0 - rightTrigger * (1.0 - precisionScale);
 
-        // Field-centric driving.
+        // Field-centric drive.
         double commandX = shapedX;
         double commandY = shapedY;
 
         if (isFieldCentric && robotPose != null) {
+
             double allianceOffsetRad =
                     isRedAlliance ? redAllianceOffsetRad : blueAllianceOffsetRad;
 
             double heading = robotPose.heading() + allianceOffsetRad;
 
-            commandX = shapedX * Math.cos(heading) - shapedY * Math.sin(heading);
-            commandY = shapedX * Math.sin(heading) + shapedY * Math.cos(heading);
+            commandX = shapedX * Math.cos(heading)
+                    - shapedY * Math.sin(heading);
+
+            commandY = shapedX * Math.sin(heading)
+                    + shapedY * Math.cos(heading);
         }
 
-        // Auto-aim turn passes straight through.
         double turnCommand = (turnOverride != null)
                 ? turnOverride
                 : shapedR * rotationScale * precisionMultiplier;
@@ -917,7 +911,10 @@ private void applyPollenGateRotation(boolean isRequested) {
         double forwardPower = commandY * driveScale * precisionMultiplier;
         double strafePower = commandX * driveScale * precisionMultiplier;
 
-        // Pedro manual() expects (forward, strafe, turn).
-        robot.drive.setTeleOpDrive(forwardPower, strafePower, turnCommand);
+        robot.drive.setTeleOpDrive(
+                forwardPower,
+                strafePower,
+                turnCommand
+        );
     }
 }
