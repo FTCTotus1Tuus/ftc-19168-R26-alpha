@@ -22,7 +22,7 @@ public final class DriveConfig {
 
     // TELEOP_*: driver control shaping.
     public static double TELEOP_ROTATION_SCALE = 0.6;
-    public static double TELEOP_SPEED_SCALE = 0.4;
+    public static double TELEOP_SPEED_SCALE = 0.8;
     public static double TELEOP_SPEED_SCALE_TURN = 0.5;
     public static double TELEOP_INPUT_EXPONENT_FORWARD = 3.0;
     public static double TELEOP_INPUT_EXPONENT_STRAFE = 1.5;
