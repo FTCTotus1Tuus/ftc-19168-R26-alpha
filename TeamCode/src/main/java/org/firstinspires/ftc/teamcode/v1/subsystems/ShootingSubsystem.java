@@ -14,14 +14,9 @@ public class ShootingSubsystem {
     private final MotorHelper.PiController pollenController =
             new MotorHelper.PiController();
 
-    private final MotorHelper.PiController nectarController =
-            new MotorHelper.PiController();
-
     private double pollenOutput = 0;
-    private double nectarOutput = 0;
 
     private double pollenTargetRPM = 0;
-    private double nectarTargetRPM = 0;
 
     public ShootingSubsystem(
             HardwareMap hardwareMap,
@@ -32,18 +27,23 @@ public class ShootingSubsystem {
 
     public void initialize() {
         pollenController.reset();
-        nectarController.reset();
 
         pollenOutput = 0;
-        nectarOutput = 0;
     }
 
     public void startPollenShooter(double targetRPM) {
+        if (hardware.getFrontPollenLauncher() == null && hardware.getRearPollenLauncher() == null) {
+            return;
+        }
 
         pollenTargetRPM = targetRPM;
+        com.qualcomm.robotcore.hardware.DcMotorEx primaryLauncher = getPrimaryPollenLauncher();
+        if (primaryLauncher == null) {
+            return;
+        }
 
         pollenOutput = pollenController.update(
-                hardware.getPollenLauncher(),
+                primaryLauncher,
                 targetRPM,
                 ShootingConfig.POLLEN_PGAIN,
                 ShootingConfig.POLLEN_IGAIN,
@@ -53,97 +53,58 @@ public class ShootingSubsystem {
                 ShootingConfig.POLLEN_MAX_RPM
         );
 
-        hardware.getPollenLauncher().setPower(pollenOutput);
-    }
-
-    public void startNectarShooter(double targetRPM) {
-
-        nectarTargetRPM = targetRPM;
-
-        nectarOutput = nectarController.update(
-                hardware.getNectarLauncher(),
-                targetRPM,
-                ShootingConfig.NECTAR_PGAIN,
-                ShootingConfig.NECTAR_IGAIN,
-                ShootingConfig.NECTAR_POWER_MIN,
-                ShootingConfig.NECTAR_POWER_MAX,
-                ShootingConfig.NECTAR_MIN_RPM,
-                ShootingConfig.NECTAR_MAX_RPM
-        );
-
-        // Preserve your existing motor direction.
-        hardware.getNectarLauncher().setPower(-nectarOutput);
+        if (hardware.getFrontPollenLauncher() != null) {
+            hardware.getFrontPollenLauncher().setPower(pollenOutput);
+        }
+        if (hardware.getRearPollenLauncher() != null) {
+            hardware.getRearPollenLauncher().setPower(pollenOutput);
+        }
     }
 
     public void pollenGatePosition(double position) {
-        hardware.getPollengateServo().setPosition(position);
-    }
-
-    public void nectarGatePosition(double position) {
-        hardware.getNectargateServo().setPosition(position);
+        com.qualcomm.robotcore.hardware.Servo pollenGateServo = hardware.getPollengateServo();
+        if (pollenGateServo != null) {
+            pollenGateServo.setPosition(position);
+        }
     }
 
     public double getPollenLauncherRpm() {
+        double frontRpm = getMotorRpm(hardware.getFrontPollenLauncher());
+        double rearRpm = getMotorRpm(hardware.getRearPollenLauncher());
 
-        if (hardware.getPollenLauncher() == null) {
+        boolean hasFront = hardware.getFrontPollenLauncher() != null;
+        boolean hasRear = hardware.getRearPollenLauncher() != null;
+        if (!hasFront && !hasRear) {
             return 0.0;
         }
-
-        double ticksPerRev =
-                hardware.getPollenLauncher()
-                        .getMotorType()
-                        .getTicksPerRev();
-
-        double ticksPerSecond =
-                Math.abs(hardware.getPollenLauncher().getVelocity());
-
-        if (ticksPerRev <= 0) {
-            return ticksPerSecond;
+        if (hasFront && hasRear) {
+            return (frontRpm + rearRpm) / 2.0;
         }
-
-        return (ticksPerSecond * 60.0) / ticksPerRev;
-    }
-
-    public double getNectarLauncherRpm() {
-
-        if (hardware.getNectarLauncher() == null) {
-            return 0.0;
-        }
-
-        double ticksPerRev =
-                hardware.getNectarLauncher()
-                        .getMotorType()
-                        .getTicksPerRev();
-
-        double ticksPerSecond =
-                Math.abs(hardware.getNectarLauncher().getVelocity());
-
-        if (ticksPerRev <= 0) {
-            return ticksPerSecond;
-        }
-
-        return (ticksPerSecond * 60.0) / ticksPerRev;
+        return hasFront ? frontRpm : rearRpm;
     }
 
     public double getPollenTargetRPM() {
         return pollenTargetRPM;
     }
 
-    public double getNectarTargetRPM() {
-        return nectarTargetRPM;
-    }
-
     public double getPollenShooterPower() {
         return pollenOutput;
     }
 
-    public double getNectarShooterPower() {
-        return nectarOutput;
-    }
-
     public void stopPollenShooter() {
+        if (hardware.getFrontPollenLauncher() == null && hardware.getRearPollenLauncher() == null) {
+            pollenController.reset();
+            pollenOutput = 0;
+            pollenTargetRPM = 0;
+            return;
+        }
 
-        hardware.getPollenLauncher().setPower(0);
+        if (hardware.getFrontPollenLauncher() != null) {
+            hardware.getFrontPollenLauncher().setPower(0);
+        }
+        if (hardware.getRearPollenLauncher() != null) {
+            hardware.getRearPollenLauncher().setPower(0);
+        }
 
         pollenController.reset();
 
@@ -151,18 +112,29 @@ public class ShootingSubsystem {
         pollenTargetRPM = 0;
     }
 
-    public void stopNectarShooter() {
-
-        hardware.getNectarLauncher().setPower(0);
-
-        nectarController.reset();
-
-        nectarOutput = 0;
-        nectarTargetRPM = 0;
-    }
-
     public void stop() {
         stopPollenShooter();
-        stopNectarShooter();
+    }
+
+    private com.qualcomm.robotcore.hardware.DcMotorEx getPrimaryPollenLauncher() {
+        if (hardware.getFrontPollenLauncher() != null) {
+            return hardware.getFrontPollenLauncher();
+        }
+        return hardware.getRearPollenLauncher();
+    }
+
+    private static double getMotorRpm(com.qualcomm.robotcore.hardware.DcMotorEx motor) {
+        if (motor == null) {
+            return 0.0;
+        }
+
+        double ticksPerRev = motor.getMotorType().getTicksPerRev();
+        double ticksPerSecond = Math.abs(motor.getVelocity());
+
+        if (ticksPerRev <= 0) {
+            return ticksPerSecond;
+        }
+
+        return (ticksPerSecond * 60.0) / ticksPerRev;
     }
 }

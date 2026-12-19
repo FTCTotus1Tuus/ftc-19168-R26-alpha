@@ -98,23 +98,21 @@ public class newAuto3 extends LinearOpMode {
     }
 
     private void closeBothGates() {
+        /*
         shooting.pollenGatePosition(
                 ShootingConfig.POLLEN_GATE_CLOSE
         );
+        */
 
-        shooting.nectarGatePosition(
-                ShootingConfig.NECTAR_GATE_CLOSE
-        );
     }
 
     private void openBothGates() {
+        /*
         shooting.pollenGatePosition(
                 ShootingConfig.POLLEN_GATE_OPEN
         );
+        */
 
-        shooting.nectarGatePosition(
-                ShootingConfig.NECTAR_GATE_OPEN
-        );
     }
 
     // Wait while keeping the flywheel PID running.

@@ -16,11 +16,18 @@ public final class RobotHardwareNames {
     public static final String LEFT_FRONT_MOTOR = "leftFront";
     public static final String PINPOINT = "pinpoint";
     public static final String WEBCAM_NAME = "Webcam 1";
-    public static final String POLLEN_LAUNCHER = "pollenLauncher";
-    public static final String NECTAR_LAUNCHER = "nectarLauncher";
+    public static final String FRONT_POLLEN_LAUNCHER = "frontPollenLauncher";
+    public static final String REAR_POLLEN_LAUNCHER = "rearPollenLauncher";
+    public static final String FRONT_INTAKE_MOTOR = "frontIntakeMotor";
+    public static final String REAR_INTAKE_MOTOR = "rearIntakeMotor";
+    public static final String FLOWER_INTAKE_SERVO = "flowerIntakeServo";
+    public static final String TURRET_ANGLE_SERVO = "turretAngleServo";
+    public static final String TURRET_SPIN_SERVO = "turretSpinServo";
+
+    // Legacy names kept for compatibility with existing subsystems/opmodes.
+    public static final String POLLEN_LAUNCHER = FRONT_POLLEN_LAUNCHER;
     public static final String POLLEN_GATE_SERVO = "pollengateServo";
-    public static final String NECTAR_GATE_SERVO = "nectargateServo";
-    public static final String INTAKE_MOTOR= "intakeMotor";
-    public static final String FLOWER_SCOOP_SERVO = "flowerscoop";
+    public static final String INTAKE_MOTOR = FRONT_INTAKE_MOTOR;
+    public static final String FLOWER_SCOOP_SERVO = FLOWER_INTAKE_SERVO;
 }
 

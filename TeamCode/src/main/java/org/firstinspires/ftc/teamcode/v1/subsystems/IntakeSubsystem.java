@@ -2,13 +2,10 @@ package org.firstinspires.ftc.teamcode.v1.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.util.RobotLog;
 
-import org.firstinspires.ftc.teamcode.v1.config.IntakeConfig;
 import org.firstinspires.ftc.teamcode.v1.config.IntakeConfig;
 import org.firstinspires.ftc.teamcode.v1.hardware.RobotHardware;
 import org.firstinspires.ftc.teamcode.v1.services.MotorHelper;
-import org.firstinspires.ftc.teamcode.v1.services.PedroPathingConstants;
 
 public class IntakeSubsystem {
     private final RobotHardware hardware;
@@ -23,14 +20,15 @@ public class IntakeSubsystem {
 
     public void speed(double targetRPM) {
         DcMotorEx intakeMotor = hardware.getIntakeMotor();
+        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
         if (intakeMotor != null) {
-            if (hardware.getIntakeMotor().getPower() >= 0) {
+            if (intakeMotor.getPower() >= 0) {
                 IntakeConfig.intakePidOutput = new double[]{0, 0, 0, 0};
             }
 
             IntakeConfig.intakePidOutput = MotorHelper.pidRunWithEncoder(
-                    hardware.getIntakeMotor(),
+                    intakeMotor,
                     IntakeConfig.INTAKE_PGAIN,
                     IntakeConfig.INTAKE_PGAIN2,
                     IntakeConfig.INTAKE_IGAIN,
@@ -48,24 +46,37 @@ public class IntakeSubsystem {
                     0,
                     false
             );
-            hardware.getIntakeMotor().setPower(-IntakeConfig.intakePidOutput[0]);
+            double intakePower = -IntakeConfig.intakePidOutput[0];
+            intakeMotor.setPower(intakePower);
+            if (rearIntakeMotor != null) {
+                rearIntakeMotor.setPower(intakePower);
+            }
         }
     };
 
     public void reverse() {
         DcMotorEx intakeMotor = hardware.getIntakeMotor();
+        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
         if (intakeMotor != null) {
             IntakeConfig.intakePidOutput = new double[]{0, 0, 0, 0};
-            intakeMotor.setPower(Math.abs(IntakeConfig.INTAKE_POWER));
+            double reversePower = Math.abs(IntakeConfig.INTAKE_POWER);
+            intakeMotor.setPower(reversePower);
+            if (rearIntakeMotor != null) {
+                rearIntakeMotor.setPower(reversePower);
+            }
         }
     };
 
     public void stop(){
         DcMotorEx intakeMotor = hardware.getIntakeMotor();
+        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
         if (intakeMotor != null) {
             intakeMotor.setPower(0);
+        }
+        if (rearIntakeMotor != null) {
+            rearIntakeMotor.setPower(0);
         }
     };
 
@@ -74,7 +85,9 @@ public class IntakeSubsystem {
     };
 
     public void scoopServoPos(double targetPos) {
-        hardware.getfloweerscoopServo().setPosition(targetPos);
+        if (hardware.getFlowerServo() != null) {
+            hardware.getFlowerServo().setPosition(targetPos);
+        }
     }
 
     public double getIntakeRpm() {
