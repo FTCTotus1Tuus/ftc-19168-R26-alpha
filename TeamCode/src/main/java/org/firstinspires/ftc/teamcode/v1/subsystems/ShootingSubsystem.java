@@ -36,6 +36,7 @@ public class ShootingSubsystem {
 
         pollenOutput = 0;
         nectarOutput = 0;
+        //hardware.getPollenBackspinner().setPower(0);
     }
 
     public void startPollenShooter(double targetRPM) {
@@ -54,6 +55,7 @@ public class ShootingSubsystem {
         );
 
         hardware.getPollenLauncher().setPower(pollenOutput);
+        //hardware.getPollenBackspinner().setPower(ShootingConfig.POLLEN_BACKSPINNER_POWER);
     }
 
     public void startNectarShooter(double targetRPM) {
@@ -144,6 +146,7 @@ public class ShootingSubsystem {
     public void stopPollenShooter() {
 
         hardware.getPollenLauncher().setPower(0);
+        //hardware.getPollenBackspinner().setPower(0);
 
         pollenController.reset();
 

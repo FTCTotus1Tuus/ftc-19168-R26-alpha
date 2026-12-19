@@ -49,15 +49,15 @@ public class FTC26_AUTO_audience extends AutonomousBase {
     private static final double PATH_START_SETTLE_SEC = 0.15;
     private static final double SHOOT_SPINUP_WAIT_SEC = 5.0;
     private static final double SHOOT_GATE_OPEN_DWELL_SEC = 1.2;
-    private static final double SIMPLE_FORWARD_DISTANCE_IN = 2.0;
+    private static final double SIMPLE_FORWARD_DISTANCE_IN = -0.5;
     private static final double SIMPLE_FORWARD_POWER = 0.30;
     private static final double SIMPLE_STRAFE_POWER = 0.45;
-    private static final double SIMPLE_SHOOTER_SPINUP_SEC = 3.0;
-    private static final double SIMPLE_SHOOT_OPEN_SEC = 2.0;
+    private static final double SIMPLE_SHOOTER_SPINUP_SEC = 4.0;
+    private static final double SIMPLE_SHOOT_OPEN_SEC = 5.0;
     private static final double SIMPLE_BETWEEN_MOVES_WAIT_SEC = 1.0;
-    private static final double SIMPLE_STRAFE_LEFT_ONE_DISTANCE_IN = 30.0;
-    private static final double SIMPLE_FORWARD_TWO_DISTANCE_IN = 80.0;
-    private static final double SIMPLE_STRAFE_LEFT_TWO_DISTANCE_IN = 8.0;
+    private static final double SIMPLE_STRAFE_LEFT_ONE_DISTANCE_IN = -30.0;
+    private static final double SIMPLE_FORWARD_TWO_DISTANCE_IN = -80.0;
+    private static final double SIMPLE_STRAFE_LEFT_TWO_DISTANCE_IN = -8.0;
     private static final double AUTO_LAUNCHER_TARGET_SCALE = 1;
 
     private enum SimpleAutoState {
@@ -206,6 +206,8 @@ public class FTC26_AUTO_audience extends AutonomousBase {
                 runLaunchersAtAutoTarget();
                 if (hasSegmentDistanceReached(SIMPLE_FORWARD_POWER, 0.0, SIMPLE_FORWARD_DISTANCE_IN)) {
                     robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
+                    robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
+                    pathTimer.reset();
                     simpleAutoState = SimpleAutoState.WAIT_FOR_SPINUP_TO_OPEN_GATES;
                 }
                 break;
@@ -214,8 +216,6 @@ public class FTC26_AUTO_audience extends AutonomousBase {
                 runLaunchersAtAutoTarget();
                 robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
                 if (pathTimer.seconds() >= SIMPLE_SHOOTER_SPINUP_SEC) {
-                    //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_OPEN);
-                    robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_OPEN);
                     pathTimer.reset();
                     simpleAutoState = SimpleAutoState.SHOOT_WITH_GATES_OPEN;
                 }
@@ -224,10 +224,9 @@ public class FTC26_AUTO_audience extends AutonomousBase {
             case SHOOT_WITH_GATES_OPEN:
                 runLaunchersAtAutoTarget();
                 robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
+                robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_OPEN);
                 if (pathTimer.seconds() >= SIMPLE_SHOOT_OPEN_SEC) {
-                    //robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
-                    robot.shooting.nectarGatePosition(ShootingConfig.NECTAR_GATE_CLOSE);
-                    robot.shooting.stop();
+                    robot.shooting.pollenGatePosition(ShootingConfig.POLLEN_GATE_CLOSE);
                     simpleSegmentStartPose = null;
                     simpleAutoState = SimpleAutoState.STRAFE_LEFT_48;
                 }
@@ -296,13 +295,22 @@ public class FTC26_AUTO_audience extends AutonomousBase {
     }
 
     private boolean hasSegmentDistanceReached(double forwardCommand, double strafeCommand, double distanceInches) {
+        double directionMultiplier = distanceInches < 0.0 ? -1.0 : 1.0;
+        double commandedForward = forwardCommand * directionMultiplier;
+        double commandedStrafe = strafeCommand * directionMultiplier;
+        double targetDistanceInches = Math.abs(distanceInches);
+
+        if (targetDistanceInches == 0.0) {
+            return true;
+        }
+
         Pose currentPose = robot.drive.getPose();
         if (simpleSegmentStartPose == null && currentPose != null) {
             simpleSegmentStartPose = currentPose;
         }
 
         if (currentPose == null || simpleSegmentStartPose == null) {
-            robot.drive.setTeleOpDrive(forwardCommand, strafeCommand, 0.0);
+            robot.drive.setTeleOpDrive(commandedForward, commandedStrafe, 0.0);
             return false;
         }
 
@@ -310,11 +318,11 @@ public class FTC26_AUTO_audience extends AutonomousBase {
                 currentPose.x() - simpleSegmentStartPose.x(),
                 currentPose.y() - simpleSegmentStartPose.y()
         );
-        if (distanceMovedInches >= distanceInches) {
+        if (distanceMovedInches >= targetDistanceInches) {
             return true;
         }
 
-        robot.drive.setTeleOpDrive(forwardCommand, strafeCommand, 0.0);
+        robot.drive.setTeleOpDrive(commandedForward, commandedStrafe, 0.0);
         return false;
     }
 

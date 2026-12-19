@@ -17,6 +17,7 @@ public final class RobotHardwareNames {
     public static final String PINPOINT = "pinpoint";
     public static final String WEBCAM_NAME = "Webcam 1";
     public static final String POLLEN_LAUNCHER = "pollenLauncher";
+    //public static final String POLLEN_BACKSPINNER = "pollenBackspinner";
     public static final String NECTAR_LAUNCHER = "nectarLauncher";
     public static final String POLLEN_GATE_SERVO = "pollengateServo";
     public static final String NECTAR_GATE_SERVO = "nectargateServo";

@@ -29,16 +29,19 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
     private boolean prevAButtonPressed = false;
     private boolean prevBButtonPressed = false;
-    private boolean prevXButtonPressed = false;
+    private boolean prevShooterAButtonPressed = false;
+    private boolean prevDriverXButtonPressed = false;
+    private boolean prevShooterXButtonPressed = false;
     private boolean isIntakeKillSwitchOn = false;
+    private boolean isPollenHighSpeedMode = false;
 
     private enum IntakeStates {OFF, IN, SLOW}
     private enum ShootingStatesPollen {OFF, SHOOT}
     private enum ShootingStatesNectar {OFF, SHOOT}
-    private enum GateMeterPhase {READY_TO_OPEN, OPEN, CLOSED}
+    //private enum GateMeterPhase {READY_TO_OPEN, OPEN, CLOSED}
 
-    private GateMeterPhase pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
-    private GateMeterPhase nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+    //private GateMeterPhase pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+    //private GateMeterPhase nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
 
     private IntakeStates intakeState = IntakeStates.IN;
     private ShootingStatesPollen shootingStatesPollen = ShootingStatesPollen.OFF;
@@ -107,9 +110,9 @@ public class TeleOpMode_ballseek extends RobotOpMode {
         ballVisibleTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
         ballDetectConfirmTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
         deliverDwellTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
-        pollenGateMeterTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
-        nectarGateMeterTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
-        pollenGateRotationTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
+        //pollenGateMeterTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
+        //nectarGateMeterTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
+        //pollenGateRotationTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
 
         pollenReadyTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
         nectarReadyTimer = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
@@ -123,16 +126,16 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
         prevAButtonPressed = gamepad1.a;
         prevBButtonPressed = gamepad1.b;
-        prevXButtonPressed = gamepad2.x;
+        prevShooterAButtonPressed = gamepad2.a;
+        prevDriverXButtonPressed = gamepad1.x;
+        prevShooterXButtonPressed = gamepad2.x;
         prevBackPressed = gamepad1.back;
         prevStartPressed = gamepad1.start;
         prevLeftBumperPressed = gamepad1.left_bumper;
 
-        pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
-        nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+        //pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
+        //nectarGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
 
-        pollenGateMeterTimer.reset();
-        nectarGateMeterTimer.reset();
 
         while (opModeIsActive() && !isStopRequested()) {
 
@@ -183,10 +186,15 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                 robot.localization.resetToOrigin();
             }
 
+            boolean leftBumperPollenPressed = gamepad2.left_bumper;
+            boolean rightBumperNectarPressed = gamepad2.right_bumper;
+            boolean leftBumperPollenWasPressed = gamepad2.left_bumper;
+            boolean rightBumperPollenWasPressed = gamepad2.left_bumper;
+
             prevStartPressed = startPressed;
 
             // Ball seek toggle.
-            boolean aPressed = gamepad1.a;
+            /*boolean aPressed = gamepad1.a;
 
             if (aPressed && !prevAButtonPressed) {
                 isSeekMode = !isSeekMode;
@@ -200,17 +208,35 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
             prevAButtonPressed = aPressed;
 
-            boolean isIntakeReverseRequested = gamepad2.b;
+             */
+
+            boolean isIntakeReverseRequested = gamepad1.b;
             prevBButtonPressed = isIntakeReverseRequested;
 
-            // Intake kill switch.
-            boolean xPressed = gamepad2.x;
+            // Pollen speed mode toggle (normal <-> high) from shooter gamepad.
+            boolean shooterAPressed = gamepad2.a;
 
-            if (xPressed && !prevXButtonPressed) {
+            if (shooterAPressed && !prevShooterAButtonPressed) {
+                isPollenHighSpeedMode = !isPollenHighSpeedMode;
+            }
+
+            prevShooterAButtonPressed = shooterAPressed;
+
+            // Intake kill switch.
+            boolean driverXPressed = gamepad1.x;
+            boolean shooterXPressed = gamepad2.x;
+
+            boolean driverXJustPressed =
+                    driverXPressed && !prevDriverXButtonPressed;
+            boolean shooterXJustPressed =
+                    shooterXPressed && !prevShooterXButtonPressed;
+
+            if (driverXJustPressed || shooterXJustPressed) {
                 isIntakeKillSwitchOn = !isIntakeKillSwitchOn;
             }
 
-            prevXButtonPressed = xPressed;
+            prevDriverXButtonPressed = driverXPressed;
+            prevShooterXButtonPressed = shooterXPressed;
 
             // Independent shooter triggers.
             boolean isPollenShootRequested = gamepad2.left_trigger > 0.5;
@@ -448,7 +474,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             // Telemetry.
             telemetry.addData("Tags Seen", robot.vision.describeVisibleTagIds());
 
-            telemetry.addData(
+            /*telemetry.addData(
                     "Aim (hold LB)",
                     "%s | %s | %s | err %.3f | %s",
                     isAimRequested ? "ON" : "off",
@@ -457,6 +483,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     goalTag.normalizedXError,
                     isAimedAtGoal ? "ON TARGET" : "-"
             );
+
+             */
 
             if (goalTag.hasPose) {
                 telemetry.addData(
@@ -467,7 +495,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                 );
             }
 
-            telemetry.addData("Ball Visible", target.isVisible);
+            /*telemetry.addData("Ball Visible", target.isVisible);
             telemetry.addData("Ball X Err", "%.3f", target.normalizedXError);
             telemetry.addData("Ball Radius", "%.1f px", target.radiusPx);
             telemetry.addData("Circularity", "%.3f", target.circularity);
@@ -477,7 +505,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     "(%.1f, %.1f)",
                     target.circleFitX,
                     target.circleFitY
-            );
+            );*/
 
             Pose pose = robot.drive.getPose();
 
@@ -493,15 +521,15 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     )
             );
 
-            telemetry.addData(
+            /*telemetry.addData(
                     "Odometry Reset",
                     "gamepad1.start | status: "
                             + robot.localization.getStatus()
-            );
+            );*/
 
             telemetry.addData("Drive OK", robot.drive.isAvailable());
 
-            double allianceOffsetRad =
+            /*double allianceOffsetRad =
                     DriveConfig.TELEOP_FIELD_CENTRIC_IS_RED_ALLIANCE
                             ? DriveConfig.TELEOP_FIELD_CENTRIC_RED_OFFSET_RAD
                             : DriveConfig.TELEOP_FIELD_CENTRIC_BLUE_OFFSET_RAD;
@@ -513,7 +541,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     DriveConfig.TELEOP_FIELD_CENTRIC_IS_RED_ALLIANCE
                             ? "RED" : "BLUE",
                     Math.toDegrees(allianceOffsetRad)
-            );
+            );*/
 
             double pollenRPM = robot.shooting.getPollenLauncherRpm();
             double nectarRPM = robot.shooting.getNectarLauncherRpm();
@@ -521,8 +549,13 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             telemetry.addData(
                     "Pollen Target/Actual RPM",
                     "%.0f / %.0f",
-                    ShootingConfig.TARGET_POLLEN_RPM,
+                    getSelectedPollenTargetRpm(),
                     pollenRPM
+            );
+
+            telemetry.addData(
+                    "Pollen Speed Mode",
+                    isPollenHighSpeedMode ? "HIGH (A)" : "NORMAL (A)"
             );
 
             telemetry.addData(
@@ -586,7 +619,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     robot.intake.getIntakeRpm()
             );
 
-            telemetry.addData("backButtonState", backButtonState);
+            /*telemetry.addData("backButtonState", backButtonState);
             telemetry.addData("Centered", prevBallWasCentered);
             telemetry.addData("Close", prevBallWasClose);
             telemetry.addData("AutoForward", autoForwardMode);
@@ -598,16 +631,20 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             telemetry.addData("Ball Detect Timer", ballDetectConfirmTimer.time());
             telemetry.addData("Deliver Dwell Timer", deliverDwellTimer.time());
             telemetry.addData("AutoForward Timer", autoForwardTimer.time());
-            telemetry.addData("Ball Visible Timer", ballVisibleTimer.time());
+            telemetry.addData("Ball Visible Timer", ballVisibleTimer.time());*/
 
             telemetry.addData("Pollen Trigger", gamepad2.left_trigger > 0.5);
             telemetry.addData("Nectar Trigger", gamepad2.right_trigger > 0.5);
+            telemetry.addData("Pollen Gate Request (LB)", gamepad2.left_bumper);
+            telemetry.addData("Nectar Gate Request (RB)", gamepad2.right_bumper);
 
-            telemetry.addData("Seek Mode", isSeekMode ? "ON" : "OFF");
+            //telemetry.addData("Seek Mode", isSeekMode ? "ON" : "OFF");
 
             telemetry.addData(
                     "Intake Kill",
-                    isIntakeKillSwitchOn ? "ON (X to toggle)" : "OFF (X to toggle)"
+                    isIntakeKillSwitchOn
+                            ? "ON (G1/G2 X to toggle)"
+                            : "OFF (G1/G2 X to toggle)"
             );
 
             telemetry.addData(
@@ -617,10 +654,10 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                             * (1.0 - DriveConfig.TELEOP_PRECISION_SCALE)) * 100
             );
 
-            telemetry.addData("RPM LF", "%.1f", robot.drive.getLeftFrontRpm());
+            /*telemetry.addData("RPM LF", "%.1f", robot.drive.getLeftFrontRpm());
             telemetry.addData("RPM LR", "%.1f", robot.drive.getLeftRearRpm());
             telemetry.addData("RPM RF", "%.1f", robot.drive.getRightFrontRpm());
-            telemetry.addData("RPM RR", "%.1f", robot.drive.getRightRearRpm());
+            telemetry.addData("RPM RR", "%.1f", robot.drive.getRightRearRpm());*/
 
             double avgFrontRpm =
                     (robot.drive.getLeftFrontRpm()
@@ -630,11 +667,13 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     (robot.drive.getLeftRearRpm()
                             + robot.drive.getRightRearRpm()) / 2.0;
 
-            telemetry.addData(
+            /*telemetry.addData(
                     "Front/Rear RPM Ratio",
                     "%.3f",
                     avgRearRpm > 0.1 ? avgFrontRpm / avgRearRpm : 0.0
             );
+
+             */
 
             telemetry.update();
             idle();
@@ -665,6 +704,12 @@ public class TeleOpMode_ballseek extends RobotOpMode {
         );
 
         return Math.signum(aimError) * magnitude;
+    }
+
+    private double getSelectedPollenTargetRpm() {
+        return isPollenHighSpeedMode
+                ? ShootingConfig.TARGET_POLLEN_RPM_HI
+                : ShootingConfig.TARGET_POLLEN_RPM;
     }
 
     private Pose getLocationAPose() {
@@ -720,18 +765,19 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             robot.intake.speed(IntakeConfig.TARGET_INTAKE_RPM_NORMAL);
         }
 
-        // POLLEN SHOOTER
+        // POLLEN LAUNCHER
+        // LT only controls flywheel spin-up. LB controls the gate.
         if (gamepad2.left_trigger > 0.5) {
 
+            double selectedPollenTargetRpm = getSelectedPollenTargetRpm();
+
             robot.shooting.startPollenShooter(
-                    ShootingConfig.TARGET_POLLEN_RPM
+                    selectedPollenTargetRpm
             );
 
             double pollenRPM = robot.shooting.getPollenLauncherRpm();
-
             double pollenReadyRPM =
-                    ShootingConfig.TARGET_POLLEN_RPM
-                            * SHOOTER_READY_PERCENT;
+                    selectedPollenTargetRpm * SHOOTER_READY_PERCENT;
 
             if (pollenRPM >= pollenReadyRPM) {
 
@@ -740,7 +786,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     pollenAtSpeedTiming = true;
                 }
 
-                if (pollenReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
+                if (gamepad2.left_bumper
+                        && pollenReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
 
                     robot.shooting.pollenGatePosition(
                             ShootingConfig.POLLEN_GATE_OPEN
@@ -773,7 +820,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             robot.shooting.stopPollenShooter();
         }
 
-        // NECTAR SHOOTER
+        // NECTAR LAUNCHER
+        // RT only controls flywheel spin-up. RB controls the gate.
         if (gamepad2.right_trigger > 0.5) {
 
             robot.shooting.startNectarShooter(
@@ -781,10 +829,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             );
 
             double nectarRPM = robot.shooting.getNectarLauncherRpm();
-
             double nectarReadyRPM =
-                    ShootingConfig.TARGET_NECTAR_RPM
-                            * SHOOTER_READY_PERCENT;
+                    ShootingConfig.TARGET_NECTAR_RPM * SHOOTER_READY_PERCENT;
 
             if (nectarRPM >= nectarReadyRPM) {
 
@@ -793,7 +839,8 @@ public class TeleOpMode_ballseek extends RobotOpMode {
                     nectarAtSpeedTiming = true;
                 }
 
-                if (nectarReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
+                if (gamepad2.right_bumper
+                        && nectarReadyTimer.time() >= SHOOTER_READY_STABLE_SEC) {
 
                     robot.shooting.nectarGatePosition(
                             ShootingConfig.NECTAR_GATE_OPEN

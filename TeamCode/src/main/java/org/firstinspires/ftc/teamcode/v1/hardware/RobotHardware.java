@@ -4,9 +4,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
@@ -31,6 +29,8 @@ public class RobotHardware {
     private GoBildaPinpointDriver odo;
     private WebcamName webcam;
     private DcMotorEx pollenLauncher;
+    //private DcMotorEx pollenBackspinner;
+
     private DcMotorEx nectarLauncher;
     private DcMotorEx intakeMotor;
     private Servo nectargateServo;
@@ -85,6 +85,9 @@ public class RobotHardware {
 
         pollenLauncher = hardwareMap.get(DcMotorEx.class, RobotHardwareNames.POLLEN_LAUNCHER);
         pollenLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        //pollenBackspinner = hardwareMap.get(DcMotorEx.class, RobotHardwareNames.POLLEN_BACKSPINNER);
+        //pollenBackspinner.setZeroPowerBehavior((DcMotor.ZeroPowerBehavior.FLOAT));
 
         nectarLauncher = hardwareMap.get(DcMotorEx.class, RobotHardwareNames.NECTAR_LAUNCHER);
         nectarLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -156,6 +159,10 @@ public class RobotHardware {
     public DcMotorEx getPollenLauncher() {
         return pollenLauncher;
     }
+    /*public DcMotorEx getPollenBackspinner() {
+        return pollenBackspinner;
+    }
+     */
     public DcMotorEx getNectarLauncher() {
         return nectarLauncher;
     }
@@ -168,7 +175,7 @@ public class RobotHardware {
     public Servo getPollengateServo() {
         return pollengateServo;
     }
-    public Servo getfloweerscoopServo() { return flowerscoopServo;}
+    public Servo getflowerscoopServo() { return flowerscoopServo;}
 
 
 }

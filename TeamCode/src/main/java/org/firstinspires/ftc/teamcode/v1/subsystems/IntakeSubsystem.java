@@ -74,7 +74,7 @@ public class IntakeSubsystem {
     };
 
     public void scoopServoPos(double targetPos) {
-        hardware.getfloweerscoopServo().setPosition(targetPos);
+        hardware.getflowerscoopServo().setPosition(targetPos);
     }
 
     public double getIntakeRpm() {

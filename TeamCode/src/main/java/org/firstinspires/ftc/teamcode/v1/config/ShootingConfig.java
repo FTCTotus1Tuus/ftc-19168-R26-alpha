@@ -13,19 +13,13 @@ public class ShootingConfig {
     public static double POLLEN_PGAIN = 0.025;
     public static double POLLEN_IGAIN = 0.032;
 
-    public static double POLLEN_PDUTY_MIN = -0.5;
-    // may cause the PID to brake the motor if it overshoots — consider setting it to 0.0.
-    public static double POLLEN_PDUTY_MAX = 1;
-
-    public static double POLLEN_IDUTY_MIN = -1;
-    public static double POLLEN_IDUTY_MAX = 1;
-
     public static double POLLEN_POWER_MIN = 0;
     public static double POLLEN_POWER_MAX = 1;
 
     public static double POLLEN_MIN_RPM = 0;
     public static double POLLEN_MAX_RPM = 3300;
-    public static double TARGET_POLLEN_RPM = 46;
+    public static double TARGET_POLLEN_RPM = 40.0;
+    public static double TARGET_POLLEN_RPM_HI = 46;
 
     /*
     ==============================
@@ -35,36 +29,43 @@ public class ShootingConfig {
     public static double NECTAR_PGAIN = 0.025;
     public static double NECTAR_IGAIN = 0.032;
 
-    public static double NECTAR_PDUTY_MIN = -0.5;
-    public static double NECTAR_PDUTY_MAX = 1;
-
-    public static double NECTAR_IDUTY_MIN = 0;
-    public static double NECTAR_IDUTY_MAX = 1;
-
     public static double NECTAR_POWER_MIN = 0;
     public static double NECTAR_POWER_MAX = 1;
 
     public static double NECTAR_MIN_RPM = 0;
     public static double NECTAR_MAX_RPM = 3000;
-    public static double TARGET_NECTAR_RPM = 52;
+    public static double TARGET_NECTAR_RPM = 46;
 
-    /*
-    =====================
-    Gate Settings
-    =====================
-     */
+    //Gate Settings
     public static double POLLEN_GATE_OPEN = 1;
     public static double POLLEN_GATE_CLOSE = 0;
 
     public static double NECTAR_GATE_OPEN = 0;
     public static double NECTAR_GATE_CLOSE = .96;
 
-    public static double POLLEN_GATE_METER_DELAY_SEC = 0.7;
-    public static double NECTAR_GATE_METER_DELAY_SEC = 0.7;
 
+    //Pollen Backspin
+    //public static double POLLEN_BACKSPINNER_POWER = 0.0;
 
     //PID Telemetry
     public static double[] pollenPidOutput = {0, 0, 0, 0};
     public static double[] nectarPidOutput = {0, 0, 0, 0};
 
+    /*
+    public static double POLLEN_PDUTY_MIN = -0.5;
+    public static double POLLEN_PDUTY_MAX = 1;
+
+    public static double POLLEN_IDUTY_MIN = -1;
+    public static double POLLEN_IDUTY_MAX = 1;
+
+
+    public static double NECTAR_PDUTY_MIN = -0.5;
+    public static double NECTAR_PDUTY_MAX = 1;
+
+    public static double NECTAR_IDUTY_MIN = 0;
+    public static double NECTAR_IDUTY_MAX = 1;
+
+    public static double POLLEN_GATE_METER_DELAY_SEC = 0.7;
+    public static double NECTAR_GATE_METER_DELAY_SEC = 0.7;
+    */
 }

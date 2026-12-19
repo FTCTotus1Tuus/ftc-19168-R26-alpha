@@ -11,11 +11,13 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 @Autonomous(name = "FTC26_AUTO_far", group = "Auto-v2")
 public class FTC26_AUTO_far extends AutonomousBase {
-    private static final double SIMPLE_FORWARD_DISTANCE_IN = 8.0;
+    private static final double SIMPLE_FORWARD_DISTANCE_IN = -8.0;
     private static final double SIMPLE_FORWARD_POWER = 0.30;
 
     private Pose plannedStartPose;
     private Pose moveStartPose;
+    private Double pinpointStartXIn;
+    private Double pinpointStartYIn;
     private boolean isMoveComplete = false;
 
     private static Pose startPose() {
@@ -75,7 +77,13 @@ public class FTC26_AUTO_far extends AutonomousBase {
             return;
         }
 
-        moveStartPose = robot.drive.getPose();
+        // Re-seed after START so each run begins from the same localization baseline.
+        seedLocalizationToPlannedStart();
+        robot.drive.update();
+
+        moveStartPose = null;
+        pinpointStartXIn = null;
+        pinpointStartYIn = null;
         isMoveComplete = false;
 
         while (opModeIsActive() && !isStopRequested()) {
@@ -92,6 +100,10 @@ public class FTC26_AUTO_far extends AutonomousBase {
     }
 
     private void runForwardOnlySequence() {
+        double directionMultiplier = SIMPLE_FORWARD_DISTANCE_IN < 0.0 ? -1.0 : 1.0;
+        double commandedForward = SIMPLE_FORWARD_POWER * directionMultiplier;
+        double targetDistanceInches = Math.abs(SIMPLE_FORWARD_DISTANCE_IN);
+
         if (isMoveComplete) {
             robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
             robot.drive.stop();
@@ -104,21 +116,44 @@ public class FTC26_AUTO_far extends AutonomousBase {
         }
 
         if (currentPose == null || moveStartPose == null) {
-            robot.drive.setTeleOpDrive(SIMPLE_FORWARD_POWER, 0.0, 0.0);
+            robot.drive.setTeleOpDrive(commandedForward, 0.0, 0.0);
             return;
         }
 
-        double distanceMovedInches = Math.hypot(
-                currentPose.x() - moveStartPose.x(),
-                currentPose.y() - moveStartPose.y()
-        );
-        if (distanceMovedInches >= SIMPLE_FORWARD_DISTANCE_IN) {
+        double distanceMovedInches = getDistanceMovedInches(currentPose);
+        if (distanceMovedInches >= targetDistanceInches) {
             robot.drive.setTeleOpDrive(0.0, 0.0, 0.0);
             robot.drive.stop();
             isMoveComplete = true;
             return;
         }
 
-        robot.drive.setTeleOpDrive(SIMPLE_FORWARD_POWER, 0.0, 0.0);
+        robot.drive.setTeleOpDrive(commandedForward, 0.0, 0.0);
+    }
+
+    private double getDistanceMovedInches(Pose currentPose) {
+        GoBildaPinpointDriver pinpoint = robot.hardware.getPinpoint();
+        if (pinpoint != null) {
+            pinpoint.update();
+            Pose2D pinpointPose = pinpoint.getPosition();
+            double currentXIn = pinpointPose.getX(DistanceUnit.INCH);
+            double currentYIn = pinpointPose.getY(DistanceUnit.INCH);
+
+            if (pinpointStartXIn == null || pinpointStartYIn == null) {
+                pinpointStartXIn = currentXIn;
+                pinpointStartYIn = currentYIn;
+            }
+
+            return Math.hypot(currentXIn - pinpointStartXIn, currentYIn - pinpointStartYIn);
+        }
+
+        if (currentPose == null || moveStartPose == null) {
+            return 0.0;
+        }
+
+        return Math.hypot(
+                currentPose.x() - moveStartPose.x(),
+                currentPose.y() - moveStartPose.y()
+        );
     }
 }
