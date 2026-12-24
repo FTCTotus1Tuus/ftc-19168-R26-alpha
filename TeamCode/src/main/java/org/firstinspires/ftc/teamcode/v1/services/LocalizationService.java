@@ -48,41 +48,38 @@ public class LocalizationService {
         usingPinpoint = false;
         try {
             GoBildaPinpointDriver pinpoint = hardware.getPinpoint();
-            if (pinpoint == null) {
-                telemetry.addLine("[WARN] Pinpoint not found; using follower fallback localization.");
-                Pose savedPose = preferences.getSavedPose();
-                if (savedPose != null && drive.isAvailable()) {
-                    drive.setStartingPose(savedPose);
-                    status = "Seeded from saved pose (Pinpoint missing)";
-                } else {
-                    status = "Fallback (no Pinpoint, no saved pose)";
+            Pose savedPose = preferences.getSavedPose();
+            if (savedPose != null) {
+                if (pinpoint != null) {
+                    pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, savedPose.x(), savedPose.y(), AngleUnit.RADIANS, savedPose.heading()));
+                    pinpoint.update();
                 }
+                if (drive.isAvailable()) {
+                    drive.setStartingPose(savedPose);
+                }
+                status = "Seeded from saved pose (Pinpoint missing)";
+                usingPinpoint = (pinpoint != null);
                 return;
             }
 
-            pinpoint.resetPosAndIMU();
-            pinpoint.update();
-
-            Pose savedPose = preferences.getSavedPose();
-            if (drive.isAvailable()) {
-                if (savedPose != null) {
-                    drive.setStartingPose(savedPose);
-                    status = "Seeded from saved pose";
-                } else {
-                    Pose2D pinpointPose = pinpoint.getPosition();
-                    Pose seededPose = new Pose(
-                            pinpointPose.getX(DistanceUnit.INCH),
-                            pinpointPose.getY(DistanceUnit.INCH),
-                            pinpointPose.getHeading(AngleUnit.RADIANS)
-                    );
-                    drive.setStartingPose(seededPose);
-                    status = "Seeded from Pinpoint";
-                }
-            } else {
-                status = "Localization ready (drive unavailable)";
+            Pose defaultStart = new Pose(8.5,8.5,0.0);
+            if (pinpoint != null) {
+                pinpoint.setPosition(new Pose2D(
+                        DistanceUnit.INCH,
+                        8.5,
+                        8.5,
+                        AngleUnit.DEGREES,
+                        0.0));
+                pinpoint.update();
+                usingPinpoint = true;
             }
-
-            usingPinpoint = true;
+            //pinpoint.resetPosAndIMU();
+            if (drive.isAvailable()) {
+                drive.setStartingPose(defaultStart);
+            }
+            status = (pinpoint != null)
+                    ? "Seeded from default start pose (8.5, 8.5, 0)"
+                    : "Seeded from default start pose (Pinpoint Missing)";
         } catch (Throwable t) {
             RobotLog.ee(TAG, t, "Localization init failed; continuing without localization service");
             telemetry.addLine("[WARN] Localization init failed; using fallback behavior.");

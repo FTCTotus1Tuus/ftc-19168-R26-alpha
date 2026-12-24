@@ -23,5 +23,6 @@ public final class RobotHardwareNames {
     public static final String NECTAR_GATE_SERVO = "nectargateServo";
     public static final String INTAKE_MOTOR= "intakeMotor";
     public static final String FLOWER_SCOOP_SERVO = "flowerscoop";
+    public static final String AIM_ODO_MOTOR = "aimOdoMotor";
 }
 

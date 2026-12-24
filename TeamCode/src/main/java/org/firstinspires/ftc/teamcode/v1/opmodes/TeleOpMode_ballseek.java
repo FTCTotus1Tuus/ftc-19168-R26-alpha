@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.v1.opmodes;
 
 import static com.pedropathing.api.Paths.line;
@@ -6,6 +5,7 @@ import static com.pedropathing.api.Paths.line;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.v1.config.IntakeConfig;
 import org.firstinspires.ftc.teamcode.v1.config.ShootingConfig;
 import org.firstinspires.ftc.teamcode.v1.config.TeleOpMode_ballseekConfig;
 import org.firstinspires.ftc.teamcode.v1.services.VisionService;
+import org.firstinspires.ftc.teamcode.v1.subsystems.AimingSubsystem;
 
 @TeleOp(name = "V1 TeleOp_ballseek", group = "v1")
 public class TeleOpMode_ballseek extends RobotOpMode {
@@ -38,6 +39,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
     private enum IntakeStates {OFF, IN, SLOW}
     private enum ShootingStatesPollen {OFF, SHOOT}
     private enum ShootingStatesNectar {OFF, SHOOT}
+
     //private enum GateMeterPhase {READY_TO_OPEN, OPEN, CLOSED}
 
     //private GateMeterPhase pollenGateMeterPhase = GateMeterPhase.READY_TO_OPEN;
@@ -93,10 +95,21 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
     private boolean prevStartPressed = false;
 
+    // Turret auto-aim is always on.
+    private AimingSubsystem turretAim;
+    boolean turretPoseInitialized = false;
+
     @Override
     public void runOpMode() throws InterruptedException {
 
         initRobot();
+        robot.localization.resetToOrigin();
+
+        // IMPORTANT: Physically place turret at its defined 0.0 endpoint
+        // before starting this OpMode. This resets its relative encoder;
+        // it is not an absolute home sensor.
+        turretAim = new AimingSubsystem(robot.hardware.getAimOdoMotor());
+        turretAim.homeAtZero();
 
         if (robot.drive.isAvailable()) {
             telemetry.addLine("Ready");
@@ -144,6 +157,18 @@ public class TeleOpMode_ballseek extends RobotOpMode {
 
             // 2. Update drive.
             robot.drive.update();
+            // ==========================================
+// TURRET AUTO-AIM: ALWAYS TRACK SELECTED GOAL
+// ==========================================
+
+            double robotX = robot.drive.getPose().x();
+            double robotY = robot.drive.getPose().y();
+
+            double robotHeadingDegrees = Math.toDegrees(robot.drive.getPose().heading());
+
+            turretAim.update(robotX, robotY, robotHeadingDegrees);
+
+            // Drive pose is supplied by the robot localization/Pedro setup.
 
             // 3. Field-centric toggle.
             boolean backPressed = gamepad1.back;
@@ -472,6 +497,33 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             }
 
             // Telemetry.
+
+            telemetry.addLine("--- TURRET AUTO AIM ---");
+
+            telemetry.addData(
+                    "Turret Encoder",
+                    turretAim.getEncoderCounts()
+            );
+
+            telemetry.addData(
+                    "Turret Target",
+                    turretAim.getTargetCounts()
+            );
+
+            telemetry.addData(
+                    "Turret Position (Revolutions)",
+                    "%.3f",
+                    turretAim.getTurretPosition()
+            );
+            telemetry.addData("Alpha", "%.3f", turretAim.getRobotAlpha());
+            telemetry.addData("Beta", "%.3f", turretAim.getRobotBeta());
+
+            telemetry.addData("DeltaX", "%.3f",turretAim.getRobotDeltaX());
+
+            telemetry.addData("DeltaY", "%.3f",turretAim.getRobotDeltaY());
+            telemetry.addData("Target Angle", "%.3f",turretAim.getRobotTargetAngle());
+
+
             telemetry.addData("Tags Seen", robot.vision.describeVisibleTagIds());
 
             /*telemetry.addData(
@@ -674,11 +726,18 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             );
 
              */
+            telemetry.addData("Gear Position (Revolutions)", "%.3f", turretAim.getTurretPosition());
+            telemetry.addData("Turret Target Counts", turretAim.getTargetCounts());
+
+            // Temporary turret encoder test.
+            telemetry.addData(
+                    "Turret Encoder Counts",
+                    robot.hardware.getAimOdoMotor().getCurrentPosition()
+            );
 
             telemetry.update();
             idle();
         }
-
         stopRobot();
     }
 

@@ -29,13 +29,12 @@ public class RobotHardware {
     private GoBildaPinpointDriver odo;
     private WebcamName webcam;
     private DcMotorEx pollenLauncher;
-    //private DcMotorEx pollenBackspinner;
-
     private DcMotorEx nectarLauncher;
     private DcMotorEx intakeMotor;
     private Servo nectargateServo;
     private Servo pollengateServo;
     private Servo flowerscoopServo;
+    private DcMotorEx aimOdoMotor;
 
     /**
      * Maps all hardware devices and enables manual bulk caching on every REV hub.
@@ -100,6 +99,13 @@ public class RobotHardware {
         nectargateServo = hardwareMap.get(Servo.class, RobotHardwareNames.NECTAR_GATE_SERVO);
 
         flowerscoopServo = hardwareMap.get(Servo.class, RobotHardwareNames.FLOWER_SCOOP_SERVO);
+
+        aimOdoMotor = hardwareMap.get(DcMotorEx.class, RobotHardwareNames.AIM_ODO_MOTOR);
+        // Temporary turret encoder test setup.
+        aimOdoMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        aimOdoMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        aimOdoMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        aimOdoMotor.setPower(0);
     }
 
     /**
@@ -153,16 +159,10 @@ public class RobotHardware {
     public GoBildaPinpointDriver getPinpoint() {
         return odo;
     }
-    public WebcamName getWebcam() {
-        return webcam;
-    }
+    public WebcamName getWebcam() {return webcam;}
     public DcMotorEx getPollenLauncher() {
         return pollenLauncher;
     }
-    /*public DcMotorEx getPollenBackspinner() {
-        return pollenBackspinner;
-    }
-     */
     public DcMotorEx getNectarLauncher() {
         return nectarLauncher;
     }
@@ -176,6 +176,7 @@ public class RobotHardware {
         return pollengateServo;
     }
     public Servo getflowerscoopServo() { return flowerscoopServo;}
+    public DcMotorEx getAimOdoMotor() {return aimOdoMotor;}
 
 
 }
