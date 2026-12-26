@@ -17,10 +17,10 @@ public final class RobotHardwareNames {
     public static final String PINPOINT = "pinpoint";
     public static final String WEBCAM_NAME = "Webcam 1";
     public static final String POLLEN_LAUNCHER = "pollenLauncher";
-    //public static final String POLLEN_BACKSPINNER = "pollenBackspinner";
     public static final String NECTAR_LAUNCHER = "nectarLauncher";
     public static final String POLLEN_GATE_SERVO = "pollengateServo";
     public static final String NECTAR_GATE_SERVO = "nectargateServo";
+    public static final String TILT_SERVO = "tiltServo";
     public static final String INTAKE_MOTOR= "intakeMotor";
     public static final String FLOWER_SCOOP_SERVO = "flowerscoop";
     public static final String AIM_ODO_MOTOR = "aimOdoMotor";

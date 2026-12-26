@@ -16,7 +16,6 @@ import org.firstinspires.ftc.teamcode.v1.config.IntakeConfig;
 import org.firstinspires.ftc.teamcode.v1.config.ShootingConfig;
 import org.firstinspires.ftc.teamcode.v1.config.TeleOpMode_ballseekConfig;
 import org.firstinspires.ftc.teamcode.v1.services.VisionService;
-import org.firstinspires.ftc.teamcode.v1.subsystems.AimingSubsystem;
 
 @TeleOp(name = "V1 TeleOp_ballseek", group = "v1")
 public class TeleOpMode_ballseek extends RobotOpMode {
@@ -96,20 +95,18 @@ public class TeleOpMode_ballseek extends RobotOpMode {
     private boolean prevStartPressed = false;
 
     // Turret auto-aim is always on.
-    private AimingSubsystem turretAim;
-    boolean turretPoseInitialized = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
 
         initRobot();
+        robot.turretTilt.setAngle(0.0);
         robot.localization.resetToOrigin();
 
         // IMPORTANT: Physically place turret at its defined 0.0 endpoint
         // before starting this OpMode. This resets its relative encoder;
         // it is not an absolute home sensor.
-        turretAim = new AimingSubsystem(robot.hardware.getAimOdoMotor());
-        turretAim.homeAtZero();
+        robot.aiming.homeAtZero();
 
         if (robot.drive.isAvailable()) {
             telemetry.addLine("Ready");
@@ -136,6 +133,7 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             stopRobot();
             return;
         }
+        robot.aiming.enable();
 
         prevAButtonPressed = gamepad1.a;
         prevBButtonPressed = gamepad1.b;
@@ -164,9 +162,15 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             double robotX = robot.drive.getPose().x();
             double robotY = robot.drive.getPose().y();
 
-            double robotHeadingDegrees = Math.toDegrees(robot.drive.getPose().heading());
+            double robotHeadingDegrees =
+                    Math.toDegrees(robot.drive.getPose().heading());
 
-            turretAim.update(robotX, robotY, robotHeadingDegrees);
+            robot.aiming.update(
+                    robotX,
+                    robotY,
+                    robotHeadingDegrees
+            );
+            robot.turretTilt.update();
 
             // Drive pose is supplied by the robot localization/Pedro setup.
 
@@ -497,31 +501,65 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             }
 
             // Telemetry.
+            telemetry.addData("Tilt Target", "%.1f degrees",
+                    robot.turretTilt.getTargetAngle());
 
+            telemetry.addData("Tilt Commanded", "%.1f degrees",
+                    robot.turretTilt.getCommandedAngle());
+
+            telemetry.addData("Tilt Servo Position", "%.3f",
+                    robot.turretTilt.getServoPosition());
             telemetry.addLine("--- TURRET AUTO AIM ---");
 
-            telemetry.addData(
-                    "Turret Encoder",
-                    turretAim.getEncoderCounts()
-            );
+            // ==========================================
+// TURRET AIMING TELEMETRY
+// ==========================================
 
-            telemetry.addData(
-                    "Turret Target",
-                    turretAim.getTargetCounts()
-            );
+            telemetry.addLine("--- TURRET AIMING ---");
 
-            telemetry.addData(
-                    "Turret Position (Revolutions)",
-                    "%.3f",
-                    turretAim.getTurretPosition()
-            );
-            telemetry.addData("Alpha", "%.3f", turretAim.getRobotAlpha());
-            telemetry.addData("Beta", "%.3f", turretAim.getRobotBeta());
+            telemetry.addData("Aiming Enabled",
+                    robot.aiming.isEnabled());
 
-            telemetry.addData("DeltaX", "%.3f",turretAim.getRobotDeltaX());
+            telemetry.addData("Selected Goal",
+                    robot.aiming.getSelectedGoal());
 
-            telemetry.addData("DeltaY", "%.3f",turretAim.getRobotDeltaY());
-            telemetry.addData("Target Angle", "%.3f",turretAim.getRobotTargetAngle());
+            telemetry.addData("Goal Coordinates",
+                    "(%.1f, %.1f)",
+                    robot.aiming.getGoalX(),
+                    robot.aiming.getGoalY());
+
+            telemetry.addData("Robot Position",
+                    "(%.1f, %.1f)",
+                    robot.aiming.getLastRobotX(),
+                    robot.aiming.getLastRobotY());
+
+            telemetry.addData("Robot Heading",
+                    "%.2f",
+                    robot.aiming.getLastRobotHeading());
+
+            telemetry.addData("Alpha",
+                    "%.2f",
+                    robot.aiming.getRobotAlpha());
+
+            telemetry.addData("Beta",
+                    "%.2f",
+                    robot.aiming.getRobotBeta());
+
+            telemetry.addData("Turret Target Angle",
+                    "%.2f",
+                    robot.aiming.getRobotTargetAngle());
+
+            telemetry.addData("Encoder Position",
+                    robot.aiming.getEncoderCounts());
+
+            telemetry.addData("Target Counts",
+                    robot.aiming.getTargetCounts());
+
+            telemetry.addData("Position Error",
+                    robot.aiming.getPositionError());
+
+            telemetry.addData("At Target",
+                    robot.aiming.isAtTarget());
 
 
             telemetry.addData("Tags Seen", robot.vision.describeVisibleTagIds());
@@ -726,8 +764,6 @@ public class TeleOpMode_ballseek extends RobotOpMode {
             );
 
              */
-            telemetry.addData("Gear Position (Revolutions)", "%.3f", turretAim.getTurretPosition());
-            telemetry.addData("Turret Target Counts", turretAim.getTargetCounts());
 
             // Temporary turret encoder test.
             telemetry.addData(

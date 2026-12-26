@@ -34,6 +34,7 @@ public class RobotHardware {
     private Servo nectargateServo;
     private Servo pollengateServo;
     private Servo flowerscoopServo;
+    private Servo tiltServo;
     private DcMotorEx aimOdoMotor;
 
     /**
@@ -99,6 +100,7 @@ public class RobotHardware {
         nectargateServo = hardwareMap.get(Servo.class, RobotHardwareNames.NECTAR_GATE_SERVO);
 
         flowerscoopServo = hardwareMap.get(Servo.class, RobotHardwareNames.FLOWER_SCOOP_SERVO);
+        tiltServo = hardwareMap.get(Servo.class, RobotHardwareNames.TILT_SERVO);
 
         aimOdoMotor = hardwareMap.get(DcMotorEx.class, RobotHardwareNames.AIM_ODO_MOTOR);
         // Temporary turret encoder test setup.
@@ -176,6 +178,7 @@ public class RobotHardware {
         return pollengateServo;
     }
     public Servo getflowerscoopServo() { return flowerscoopServo;}
+    public Servo getTiltServo() {return tiltServo;}
     public DcMotorEx getAimOdoMotor() {return aimOdoMotor;}
 
 
