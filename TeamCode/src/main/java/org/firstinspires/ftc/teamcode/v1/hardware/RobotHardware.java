@@ -28,16 +28,12 @@ public class RobotHardware {
     private DcMotorEx leftFrontMotor;
     private GoBildaPinpointDriver odo;
     private WebcamName webcam;
-    private DcMotorEx frontPollenLauncher;
-    private DcMotorEx rearPollenLauncher;
+    private DcMotorEx PollenLauncher;
     private DcMotorEx frontIntakeMotor;
-    private DcMotorEx rearIntakeMotor;
+    private DcMotorEx aimingMotor;
     private DcMotorEx intakeMotor;
     private Servo flowerServo;
     private Servo turretAngleServo;
-    private Servo turretSpinServo;
-
-    // private Servo pollengateServo;
 
     /**
      * Maps all hardware devices and enables manual bulk caching on every REV hub.
@@ -85,33 +81,23 @@ public class RobotHardware {
         //   liftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         //if intake is not null let power go down slowly when stopped
 
-        frontPollenLauncher = tryGetMotor(hardwareMap, RobotHardwareNames.FRONT_POLLEN_LAUNCHER);
-        rearPollenLauncher = tryGetMotor(hardwareMap, RobotHardwareNames.REAR_POLLEN_LAUNCHER);
-        if (frontPollenLauncher != null) {
-            frontPollenLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        PollenLauncher = tryGetMotor(hardwareMap, RobotHardwareNames.POLLEN_LAUNCHER);
+        if (PollenLauncher != null) {
+            PollenLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
-        if (rearPollenLauncher != null) {
-            rearPollenLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        }
-        frontIntakeMotor = tryGetMotor(hardwareMap, RobotHardwareNames.FRONT_INTAKE_MOTOR);
-        rearIntakeMotor = tryGetMotor(hardwareMap, RobotHardwareNames.REAR_INTAKE_MOTOR);
-        intakeMotor = frontIntakeMotor;
 
+        frontIntakeMotor = tryGetMotor(hardwareMap, RobotHardwareNames.FRONT_INTAKE_MOTOR);
         if (frontIntakeMotor != null) {
             frontIntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
-        if (rearIntakeMotor != null) {
-            rearIntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        }
-        if (intakeMotor != null) {
-            intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        }
 
-        // pollengateServo = tryGetServo(hardwareMap, RobotHardwareNames.POLLEN_GATE_SERVO);
+        aimingMotor = tryGetMotor(hardwareMap, RobotHardwareNames.AIMING_MOTOR);
+        if (aimingMotor != null) {
+            aimingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
 
         flowerServo = tryGetServo(hardwareMap, RobotHardwareNames.FLOWER_INTAKE_SERVO);
         turretAngleServo = tryGetServo(hardwareMap, RobotHardwareNames.TURRET_ANGLE_SERVO);
-        turretSpinServo = tryGetServo(hardwareMap, RobotHardwareNames.TURRET_SPIN_SERVO);
     }
 
     /**
@@ -177,39 +163,17 @@ public class RobotHardware {
         return webcam;
     }
     public DcMotorEx getPollenLauncher() {
-        return frontPollenLauncher;
-    }
-    public DcMotorEx getFrontPollenLauncher() {
-        return frontPollenLauncher;
-    }
-    public DcMotorEx getRearPollenLauncher() {
-        return rearPollenLauncher;
+        return PollenLauncher;
     }
     public DcMotorEx getFrontIntakeMotor() {
         return frontIntakeMotor;
     }
-    public DcMotorEx getRearIntakeMotor() {
-        return rearIntakeMotor;
-    }
-    public DcMotorEx getIntakeMotor() {
-        return intakeMotor;
-    }
-
-    public Servo getPollengateServo() {
-        // return pollengateServo;
-        return null;
-    }
+    private DcMotorEx getAimingMotor() {return aimingMotor;}
     public Servo getFlowerIntakeServo() {
-        return flowerServo;
-    }
-    public Servo getFlowerServo() {
         return flowerServo;
     }
     public Servo getTurretAngleServo() {
         return turretAngleServo;
-    }
-    public Servo getTurretSpinServo() {
-        return turretSpinServo;
     }
 
 
