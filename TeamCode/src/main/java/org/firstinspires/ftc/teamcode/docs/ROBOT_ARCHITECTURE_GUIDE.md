@@ -169,7 +169,7 @@ RobotOpMode
 #### `TeleOpMode`
 - Reads `gamepad1` / `gamepad2` inputs
 - Calls subsystem intent methods (`drive.setTeleOpDrive(...)`)
-- Manages driver-facing mode switches (e.g., field-centric toggle)
+- Manages gamepad controls and subsystem intent calls
 - Contains no hardware references — everything goes through `RobotContainer`
 
 #### `AutonomousBase`
@@ -289,7 +289,7 @@ Pose2D pose = pinpoint.getPosition();  // returns inches + radians
 
 ## 6. Pedro Pathing Integration
 
-Pedro Pathing (`com.pedropathing:ftc:2.1.2`, `maven { url = 'https://maven.brott.dev/' }`) provides smooth autonomous path following and field-centric TeleOp drive assistance.
+Pedro Pathing (`com.pedropathing:ftc:2.1.2`, `maven { url = 'https://maven.brott.dev/' }`) provides smooth autonomous path following and TeleOp drive.
 
 - The follower is created via `PedroPathingConstants.createFollower(hardwareMap)` (already implemented)
 - Drive motor names come directly from `RobotHardwareNames`; the Robot Controller config must match those constants exactly
@@ -318,7 +318,7 @@ Every tunable value belongs in a `*Config` class under `v1/config/`. Annotate wi
 - One config class per concern — do not merge `DriveConfig` and `VisionConfig`
 - All fields that should be dashboard-editable must be `public static` (not `final`)
 - Use uppercase `<GROUP>_*` field prefixes (for example, `TELEOP_*`, `PINPOINT_*`, `PATH_*`) so FTC Dashboard shows related tunables together in its flat field list
-- Prefer Java boolean naming with `is` / `has` / `should` prefixes for boolean variables and fields (for example, `isFieldCentric`, `isRedAlliance`)
+- Prefer Java boolean naming with `is` / `has` / `should` prefixes for boolean variables and fields (for example, `isRedAlliance`)
 
 **Autonomous config scaling rule-of-thumb:**
 - Keep `AutoConfig` for shared autonomous values used across multiple routes (global timing margins, common defaults, shared tolerances).
@@ -463,8 +463,7 @@ public class DriveSubsystem {
 
     public void setTeleOpDrive(double x, double y, double rx) {
         // Pedro Pathing: setTeleOpDrive(forward, strafe, turn, isRobotCentric)
-        // Pass false for field-centric, true for robot-centric.
-        follower.setTeleOpDrive(y, x, rx, false);
+        follower.setTeleOpDrive(y, x, rx, true);
         follower.update();
     }
 
@@ -546,7 +545,7 @@ Build in this order. Do not move to the next step until the current one compiles
 - [ ] `RobotHardwareNames` has constants for all installed devices (motors, Pinpoint, camera)
 - [ ] `RobotHardware` maps all devices and sets safe startup defaults
 - [ ] `LocalizationService` reads pose from Pinpoint and seeds the Pedro Pathing follower
-- [ ] `DriveSubsystem` drives the robot in TeleOp (field-centric, gamepad1 sticks)
+- [ ] `DriveSubsystem` drives the robot in robot-relative TeleOp (gamepad1 sticks)
 - [ ] `TeleOpMode` boots, drives, and shows live pose in telemetry
 - [ ] `RobotContainer` composes hardware, drive, and localization; `RobotOpMode` boots cleanly
 - [ ] `VisionService` opens (or fails silently) with AprilTag processor ready

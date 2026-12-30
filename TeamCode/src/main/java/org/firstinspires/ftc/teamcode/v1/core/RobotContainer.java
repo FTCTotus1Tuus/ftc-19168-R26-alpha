@@ -8,9 +8,12 @@ import org.firstinspires.ftc.teamcode.v1.services.PedroPathingConstants;
 import org.firstinspires.ftc.teamcode.v1.services.PreferencesService;
 import org.firstinspires.ftc.teamcode.v1.services.VisionService;
 import org.firstinspires.ftc.teamcode.v1.hardware.RobotHardware;
+import org.firstinspires.ftc.teamcode.v1.subsystems.AimingSubsystem;
 import org.firstinspires.ftc.teamcode.v1.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.v1.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.v1.subsystems.ShootingSubsystem;
+import org.firstinspires.ftc.teamcode.v1.subsystems.AimingSubsystem;
+import org.firstinspires.ftc.teamcode.v1.subsystems.TurretTiltSubsystem;
 
 /**
  * RobotContainer — single composition root for all subsystems and services.
@@ -27,14 +30,16 @@ public class RobotContainer {
 
     public final RobotHardware hardware;
     public final DriveSubsystem drive;
-    public final IntakeSubsystem intake;
-    public final ShootingSubsystem shooting;
     public final LocalizationService localization;
     public final VisionService vision;
     public final PreferencesService preferences;
 
     // Add season subsystems here as public final fields, e.g.:
     //   public final LiftSubsystem lift;
+    public final IntakeSubsystem intake;
+    public final ShootingSubsystem shooting;
+    public final AimingSubsystem aiming;
+    public final TurretTiltSubsystem turretTilt;
 
     // ── Private fields ───────────────────────────────────────────────────────────────────────────
 
@@ -59,6 +64,8 @@ public class RobotContainer {
         //   lift = new LiftSubsystem(hardwareMap);
         intake = new IntakeSubsystem(hardwareMap, hardware);
         shooting = new ShootingSubsystem(hardwareMap, hardware);
+        aiming = new AimingSubsystem(hardwareMap, hardware);
+        turretTilt = new TurretTiltSubsystem(hardwareMap,hardware);
 
     }
 
@@ -92,6 +99,8 @@ public class RobotContainer {
         //   lift.initialize();
         intake.initialize();
         shooting.initialize();
+        aiming.initialize();
+        turretTilt.initialize();
     }
 
     /**
@@ -101,13 +110,15 @@ public class RobotContainer {
     public void stop() {
         // Season subsystems first:
         //   lift.stop();
+        intake.stop();
+        shooting.stop();
+        aiming.stop();
+        turretTilt.stop();
 
         preferences.stop();
         vision.stop();
         localization.stop();
         drive.stop();
-        intake.stop();
-        shooting.stop();
         hardware.stop();
     }
 }

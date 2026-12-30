@@ -16,11 +16,11 @@ public final class RobotHardwareNames {
     public static final String LEFT_FRONT_MOTOR = "leftFront";
     public static final String PINPOINT = "pinpoint";
     public static final String WEBCAM_NAME = "Webcam 1";
-    public static final String POLLEN_LAUNCHER = "frontPollenLauncher";
+    public static final String POLLEN_LAUNCHER = "pollenLauncher";
     public static final String FRONT_INTAKE_MOTOR = "frontIntakeMotor";
     //public static final String REAR_INTAKE_MOTOR = "rearIntakeMotor";
     public static final String FLOWER_INTAKE_SERVO = "flowerIntakeServo";
-    public static final String TURRET_ANGLE_SERVO = "turretAngleServo";
+    public static final String TURRET_TILT_SERVO = "turretTiltServo";
     public static final String AIMING_MOTOR = "aimingMotor";
 }
 

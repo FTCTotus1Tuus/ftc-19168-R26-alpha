@@ -124,15 +124,7 @@ it.
 30%. It blends — half-pressed trigger is half the slowdown. For precise moves
 near the scoring zone.
 
-**Filter 4 — field-centric (the fancy one).** Anyone who's driven an RC car
-knows: when the car drives toward you, left and right swap, and everyone
-crashes. Same with the robot. Field-centric fixes it — the robot knows which way
-it's facing (that's the `pinpoint` sensor), so "stick up" can always mean *away
-from the drivers*, no matter which way the robot is turned. The driver toggles
-it with the **back** button. There's some rotation math in the code
-(`Math.cos`/`Math.sin`) — you don't need to understand it, just what it's for.
-
-After the four filters, the OpMode hands three numbers to
+After the three filters, the OpMode hands three numbers to
 `robot.drive.setTeleOpDrive(...)` — forward, sideways, turn — and the
 [DriveSubsystem](../v1/subsystems/DriveSubsystem.java) passes them to a library
 called **Pedro Pathing** that does the wheel math.

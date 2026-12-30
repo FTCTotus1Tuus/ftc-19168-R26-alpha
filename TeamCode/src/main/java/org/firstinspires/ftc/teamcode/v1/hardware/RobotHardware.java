@@ -33,7 +33,7 @@ public class RobotHardware {
     private DcMotorEx aimingMotor;
     private DcMotorEx intakeMotor;
     private Servo flowerServo;
-    private Servo turretAngleServo;
+    private Servo turretTiltServo;
 
     /**
      * Maps all hardware devices and enables manual bulk caching on every REV hub.
@@ -97,7 +97,7 @@ public class RobotHardware {
         }
 
         flowerServo = tryGetServo(hardwareMap, RobotHardwareNames.FLOWER_INTAKE_SERVO);
-        turretAngleServo = tryGetServo(hardwareMap, RobotHardwareNames.TURRET_ANGLE_SERVO);
+        turretTiltServo = tryGetServo(hardwareMap, RobotHardwareNames.TURRET_TILT_SERVO);
     }
 
     /**
@@ -168,13 +168,11 @@ public class RobotHardware {
     public DcMotorEx getFrontIntakeMotor() {
         return frontIntakeMotor;
     }
-    private DcMotorEx getAimingMotor() {return aimingMotor;}
+    public DcMotorEx getAimingMotor() {return aimingMotor;}
     public Servo getFlowerIntakeServo() {
         return flowerServo;
     }
-    public Servo getTurretAngleServo() {
-        return turretAngleServo;
-    }
+    public Servo getTurretTiltServo() {return turretTiltServo;}
 
 
 }
