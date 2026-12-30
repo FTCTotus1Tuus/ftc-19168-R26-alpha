@@ -19,16 +19,16 @@ public class IntakeSubsystem {
     };
 
     public void speed(double targetRPM) {
-        DcMotorEx intakeMotor = hardware.getIntakeMotor();
-        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
+        DcMotorEx frontIntakeMotor = hardware.getFrontIntakeMotor();
+        //DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
-        if (intakeMotor != null) {
-            if (intakeMotor.getPower() >= 0) {
+        if (frontIntakeMotor != null) {
+            if (frontIntakeMotor.getPower() >= 0) {
                 IntakeConfig.intakePidOutput = new double[]{0, 0, 0, 0};
             }
 
             IntakeConfig.intakePidOutput = MotorHelper.pidRunWithEncoder(
-                    intakeMotor,
+                    frontIntakeMotor,
                     IntakeConfig.INTAKE_PGAIN,
                     IntakeConfig.INTAKE_PGAIN2,
                     IntakeConfig.INTAKE_IGAIN,
@@ -47,37 +47,43 @@ public class IntakeSubsystem {
                     false
             );
             double intakePower = -IntakeConfig.intakePidOutput[0];
-            intakeMotor.setPower(intakePower);
+            frontIntakeMotor.setPower(intakePower);
+            /*
             if (rearIntakeMotor != null) {
                 rearIntakeMotor.setPower(intakePower);
             }
+            */
         }
     };
 
     public void reverse() {
-        DcMotorEx intakeMotor = hardware.getIntakeMotor();
-        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
+        DcMotorEx frontIntakeMotor = hardware.getFrontIntakeMotor();
+        //DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
-        if (intakeMotor != null) {
+        if (frontIntakeMotor != null) {
             IntakeConfig.intakePidOutput = new double[]{0, 0, 0, 0};
             double reversePower = Math.abs(IntakeConfig.INTAKE_POWER);
-            intakeMotor.setPower(reversePower);
+            frontIntakeMotor.setPower(reversePower);
+            /*
             if (rearIntakeMotor != null) {
                 rearIntakeMotor.setPower(reversePower);
             }
+            */
         }
     };
 
     public void stop(){
-        DcMotorEx intakeMotor = hardware.getIntakeMotor();
-        DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
+        DcMotorEx intakeMotor = hardware.getFrontIntakeMotor();
+        //DcMotorEx rearIntakeMotor = hardware.getRearIntakeMotor();
 
         if (intakeMotor != null) {
             intakeMotor.setPower(0);
         }
+        /*
         if (rearIntakeMotor != null) {
             rearIntakeMotor.setPower(0);
         }
+        */
     };
 
     public void start(){
@@ -85,13 +91,13 @@ public class IntakeSubsystem {
     };
 
     public void scoopServoPos(double targetPos) {
-        if (hardware.getFlowerServo() != null) {
-            hardware.getFlowerServo().setPosition(targetPos);
+        if (hardware.getFlowerIntakeServo() != null) {
+            hardware.getFlowerIntakeServo().setPosition(targetPos);
         }
     }
 
     public double getIntakeRpm() {
-        DcMotorEx intakeMotor = hardware.getIntakeMotor();
+        DcMotorEx intakeMotor = hardware.getFrontIntakeMotor();
         if (intakeMotor == null) {
             return 0.0;
         }

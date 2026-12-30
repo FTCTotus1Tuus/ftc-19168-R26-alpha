@@ -32,18 +32,18 @@ public class ShootingSubsystem {
     }
 
     public void startPollenShooter(double targetRPM) {
-        if (hardware.getFrontPollenLauncher() == null && hardware.getRearPollenLauncher() == null) {
+        if (hardware.getPollenLauncher() == null) {
             return;
         }
 
         pollenTargetRPM = targetRPM;
-        com.qualcomm.robotcore.hardware.DcMotorEx primaryLauncher = getPrimaryPollenLauncher();
-        if (primaryLauncher == null) {
+        com.qualcomm.robotcore.hardware.DcMotorEx pollenLauncher = hardware.getPollenLauncher();
+        if (pollenLauncher == null) {
             return;
         }
 
         pollenOutput = pollenController.update(
-                primaryLauncher,
+                pollenLauncher,
                 targetRPM,
                 ShootingConfig.POLLEN_PGAIN,
                 ShootingConfig.POLLEN_IGAIN,
@@ -53,34 +53,19 @@ public class ShootingSubsystem {
                 ShootingConfig.POLLEN_MAX_RPM
         );
 
-        if (hardware.getFrontPollenLauncher() != null) {
-            hardware.getFrontPollenLauncher().setPower(pollenOutput);
-        }
-        if (hardware.getRearPollenLauncher() != null) {
-            hardware.getRearPollenLauncher().setPower(pollenOutput);
+        if (hardware.getPollenLauncher() != null) {
+            hardware.getPollenLauncher().setPower(pollenOutput);
         }
     }
 
-    public void pollenGatePosition(double position) {
-        com.qualcomm.robotcore.hardware.Servo pollenGateServo = hardware.getPollengateServo();
-        if (pollenGateServo != null) {
-            pollenGateServo.setPosition(position);
-        }
-    }
 
     public double getPollenLauncherRpm() {
-        double frontRpm = getMotorRpm(hardware.getFrontPollenLauncher());
-        double rearRpm = getMotorRpm(hardware.getRearPollenLauncher());
-
-        boolean hasFront = hardware.getFrontPollenLauncher() != null;
-        boolean hasRear = hardware.getRearPollenLauncher() != null;
-        if (!hasFront && !hasRear) {
+        if (hardware.getPollenLauncher() == null) {
             return 0.0;
         }
-        if (hasFront && hasRear) {
-            return (frontRpm + rearRpm) / 2.0;
+        else {
+            return (getMotorRpm(hardware.getPollenLauncher()));
         }
-        return hasFront ? frontRpm : rearRpm;
     }
 
     public double getPollenTargetRPM() {
@@ -92,18 +77,15 @@ public class ShootingSubsystem {
     }
 
     public void stopPollenShooter() {
-        if (hardware.getFrontPollenLauncher() == null && hardware.getRearPollenLauncher() == null) {
+        if (hardware.getPollenLauncher() == null) {
             pollenController.reset();
             pollenOutput = 0;
             pollenTargetRPM = 0;
             return;
         }
 
-        if (hardware.getFrontPollenLauncher() != null) {
-            hardware.getFrontPollenLauncher().setPower(0);
-        }
-        if (hardware.getRearPollenLauncher() != null) {
-            hardware.getRearPollenLauncher().setPower(0);
+        if (hardware.getPollenLauncher() != null) {
+            hardware.getPollenLauncher().setPower(0);
         }
 
         pollenController.reset();
@@ -114,13 +96,6 @@ public class ShootingSubsystem {
 
     public void stop() {
         stopPollenShooter();
-    }
-
-    private com.qualcomm.robotcore.hardware.DcMotorEx getPrimaryPollenLauncher() {
-        if (hardware.getFrontPollenLauncher() != null) {
-            return hardware.getFrontPollenLauncher();
-        }
-        return hardware.getRearPollenLauncher();
     }
 
     private static double getMotorRpm(com.qualcomm.robotcore.hardware.DcMotorEx motor) {
