@@ -110,7 +110,8 @@ public final class PedroPathingConstants {
             c.frontRightName.set(RobotHardwareNames.RIGHT_FRONT_MOTOR);
             c.backRightName.set(RobotHardwareNames.RIGHT_REAR_MOTOR);
 
-            c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+
+            c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
             c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
             c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
             c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);

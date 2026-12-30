@@ -32,6 +32,7 @@ public class MotorHelper {
 
         public double update(
                 DcMotorEx motor,
+                double ticksPerRotation,
                 double targetRPM,
                 double pGain,
                 double iGain,
@@ -60,9 +61,6 @@ public class MotorHelper {
             double target = clamp(targetRPM, minRPM, maxRPM);
 
             // Read actual motor RPM.
-            double ticksPerRotation =
-                    motor.getMotorType().getTicksPerRev();
-
             double ticksPerSecond =
                     Math.abs(motor.getVelocity());
 

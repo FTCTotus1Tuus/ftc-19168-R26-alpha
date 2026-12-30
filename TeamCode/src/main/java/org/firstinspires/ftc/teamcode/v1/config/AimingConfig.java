@@ -48,16 +48,17 @@ public class AimingConfig {
     public static double COUNTS_PER_REVOLUTION = 538.0;
 
     // Motor revolutions per aiming gear revolution.
-    public static double GEAR_RATIO = 1.0;
+    public static double GEAR_RATIO = 176.0/64.0;
 
     // Set to -1 if the motor direction is reversed.
-    public static double DIRECTION_SIGN = 1.0;
+    public static double DIRECTION_SIGN = -1.0;
 
     // Motor power while moving to target.
     public static double MOTOR_POWER = 0.20;
 
     // Ignore tiny target changes.
     public static int TARGET_UPDATE_THRESHOLD = 2;
+    public static double ANGLE_OFFSET = 0;
 
 
     // =========================================

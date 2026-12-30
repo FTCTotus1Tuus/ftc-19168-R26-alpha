@@ -5,6 +5,8 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class ShootingConfig {
 
+    public static final double POLLEN_ENCODER_TICKS_PER_REV = 28.0;
+
     /*
     ============================
      Pollen PID constants
@@ -24,19 +26,8 @@ public class ShootingConfig {
     public static double POLLEN_POWER_MAX = 1;
 
     public static double POLLEN_MIN_RPM = 0;
-    public static double POLLEN_MAX_RPM = 3300;
-    public static double TARGET_POLLEN_RPM = 46;
-
-    /*
-    =====================
-    Gate Settings
-    =====================
-     */
-    public static double POLLEN_GATE_OPEN = 1;
-    public static double POLLEN_GATE_CLOSE = 0;
-
-    public static double POLLEN_GATE_METER_DELAY_SEC = 0.7;
-
+    public static double POLLEN_MAX_RPM = 6000;
+    public static double TARGET_POLLEN_RPM = 1750;
 
     //PID Telemetry
     public static double[] pollenPidOutput = {0, 0, 0, 0};

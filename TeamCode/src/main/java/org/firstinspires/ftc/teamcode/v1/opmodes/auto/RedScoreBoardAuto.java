@@ -4,7 +4,6 @@ import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.api.Paths.path;
 
-import android.content.SharedPreferences;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.api.PoseFactory;
@@ -15,9 +14,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
-import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.v1.config.ShootingConfig;
-import org.firstinspires.ftc.teamcode.v1.config.TeleOpMode_ballseekConfig;
 
 @Autonomous(name = "RedScoreBoardAuto", group = "Auto-v2")
 public class RedScoreBoardAuto extends AutonomousBase {

@@ -241,7 +241,7 @@ public class AimingSubsystem {
         // STEP 5: Calculate turret correction
         // -----------------------------------------
 
-        targetAngle = beta - alpha;
+        targetAngle = beta - alpha + AimingConfig.ANGLE_OFFSET;
 
 
         // -----------------------------------------

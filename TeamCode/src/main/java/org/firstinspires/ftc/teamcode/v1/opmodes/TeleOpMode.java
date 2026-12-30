@@ -34,6 +34,9 @@ public class TeleOpMode extends RobotOpMode {
             return;
         }
 
+        robot.aiming.homeAtZero();
+        robot.aiming.enable();
+
         while (opModeIsActive() && !isStopRequested()) {
             robot.hardware.clearBulkCache();
             robot.drive.update();
@@ -90,6 +93,8 @@ public class TeleOpMode extends RobotOpMode {
             telemetry.addData("Intake Reverse", isIntakeReverseRequested ? "ON" : "OFF");
             telemetry.addData("Intake Kill", isIntakeKillSwitchOn ? "ON" : "OFF");
             telemetry.addData("Drive OK", robot.drive.isAvailable());
+            telemetry.addData("Pollen Target RPM", "%.0f", robot.shooting.getPollenTargetRPM());
+            telemetry.addData("Pollen Actual RPM", "%.0f", robot.shooting.getPollenLauncherRpm());
             telemetry.update();
             idle();
         }

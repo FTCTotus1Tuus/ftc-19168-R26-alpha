@@ -1,6 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.v1.subsystems;
 
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.v1.config.ShootingConfig;
@@ -32,18 +33,15 @@ public class ShootingSubsystem {
     }
 
     public void startPollenShooter(double targetRPM) {
-        if (hardware.getPollenLauncher() == null) {
-            return;
-        }
-
-        pollenTargetRPM = targetRPM;
-        com.qualcomm.robotcore.hardware.DcMotorEx pollenLauncher = hardware.getPollenLauncher();
+        DcMotorEx pollenLauncher = hardware.getPollenLauncher();
         if (pollenLauncher == null) {
             return;
         }
 
+        pollenTargetRPM = targetRPM;
         pollenOutput = pollenController.update(
                 pollenLauncher,
+                ShootingConfig.POLLEN_ENCODER_TICKS_PER_REV,
                 targetRPM,
                 ShootingConfig.POLLEN_PGAIN,
                 ShootingConfig.POLLEN_IGAIN,
@@ -53,9 +51,7 @@ public class ShootingSubsystem {
                 ShootingConfig.POLLEN_MAX_RPM
         );
 
-        if (hardware.getPollenLauncher() != null) {
-            hardware.getPollenLauncher().setPower(pollenOutput);
-        }
+        pollenLauncher.setPower(pollenOutput);
     }
 
 
@@ -64,7 +60,10 @@ public class ShootingSubsystem {
             return 0.0;
         }
         else {
-            return (getMotorRpm(hardware.getPollenLauncher()));
+            return getMotorRpm(
+                    hardware.getPollenLauncher(),
+                    ShootingConfig.POLLEN_ENCODER_TICKS_PER_REV
+            );
         }
     }
 
@@ -98,12 +97,11 @@ public class ShootingSubsystem {
         stopPollenShooter();
     }
 
-    private static double getMotorRpm(com.qualcomm.robotcore.hardware.DcMotorEx motor) {
+    private static double getMotorRpm(DcMotorEx motor, double ticksPerRev) {
         if (motor == null) {
             return 0.0;
         }
 
-        double ticksPerRev = motor.getMotorType().getTicksPerRev();
         double ticksPerSecond = Math.abs(motor.getVelocity());
 
         if (ticksPerRev <= 0) {
